@@ -313,6 +313,10 @@ nginx:
   service:
     type: ClusterIP
     port: 80
+  # leastConn: nginx balances across web pods directly; through the Service, kept-alive connections stay pinned to older pods.
+  upstream:
+    leastConn: false
+    resolver: kube-dns.kube-system.svc.cluster.local valid=10s
   resources: {}
   podSecurityContext: {}
   securityContext: {}
