@@ -1,0 +1,110 @@
+{{- if .Values.dbSetupJob.enabled }}
+{{- $steps := list }}
+{{- if .Values.loadSolrConfigSet }}
+{{- $steps = append $steps (printf "solrcloud-upload-configset.sh %s" .Values.solrConfigSetPath) }}
+{{- $steps = append $steps "solrcloud-assign-configset.sh" }}
+{{- end }}
+{{- if not .Values.skipDbMigrateSeed }}
+{{- $steps = append $steps "db-migrate-seed.sh" }}
+{{- end }}
+{{- if $steps }}
+{{- /* The Job waits on the database, Fedora and Solr, so it can't run pre-install when this release creates them. */}}
+{{- $installHook := ternary "post-install" "pre-install" (or .Values.postgresql.enabled .Values.solr.enabled .Values.fcrepo.enabled) }}
+{{- $hook := printf "%s,pre-upgrade" $installHook }}
+# Hook copies of the -env ConfigMap and Secret: pre-install runs before those exist, and pre-upgrade sees the previous release's.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "hyrax.fullname" . }}-db-setup
+  labels:
+    {{- include "hyrax.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: {{ $hook }}
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  {{- include "hyrax.envData" . | trim | nindent 2 }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "hyrax.fullname" . }}-db-setup
+  labels:
+    {{- include "hyrax.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: {{ $hook }}
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation
+type: Opaque
+data:
+  {{- include "hyrax.secretData" . | trim | nindent 2 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "hyrax.fullname" . }}-db-setup
+  labels:
+    {{- include "hyrax.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: {{ $hook }}
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ .Values.dbSetupJob.backoffLimit }}
+  template:
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "hyrax.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if or .Values.solrPreSetupInitContainer .Values.dbPreSetupInitContainer }}
+      initContainers:
+        {{- if and .Values.loadSolrConfigSet .Values.solrPreSetupInitContainer }}
+        {{- toYaml .Values.solrPreSetupInitContainer | nindent 8 }}
+        {{- end }}
+        {{- if and (not .Values.skipDbMigrateSeed) .Values.dbPreSetupInitContainer }}
+        {{- toYaml .Values.dbPreSetupInitContainer | nindent 8 }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: db-setup
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "hyrax.fullname" . }}-db-setup
+            - secretRef:
+                name: {{ include "hyrax.fullname" . }}-db-setup
+            {{- if .Values.solrExistingSecret }}
+            - secretRef:
+                name: {{ .Values.solrExistingSecret }}
+            {{- end }}
+            {{- with .Values.extraEnvFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if .Values.extraEnvVars }}
+          env:
+            {{- include "hyrax.tplvalues.render" (dict "value" .Values.extraEnvVars "context" $) | nindent 12 }}
+          {{- end }}
+          command:
+            - sh
+            - -c
+            - {{ join " && " $steps | quote }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
+{{- end }}

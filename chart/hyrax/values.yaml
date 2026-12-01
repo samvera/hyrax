@@ -18,6 +18,13 @@ skipDbMigrateSeed: false
 
 # use false to skip the configset management init container
 loadSolrConfigSet: true
+solrConfigSetPath: /app/samvera/hyrax-webapp/solr/conf
+
+# use true to run db setup and the Solr configset upload once per install/upgrade, in a
+# hook Job, instead of in every web pod's init containers
+dbSetupJob:
+  enabled: false
+  backoffLimit: 1
 # the host and auth details for an external solr service;
 #   ignored if `solr.enabled` is true
 solrExistingSecret: ""

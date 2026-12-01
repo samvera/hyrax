@@ -21,6 +21,7 @@ spec:
         {{- include "hyrax.selectorLabels" . | nindent 8 }}
     spec:
       initContainers:
+        {{- if not .Values.dbSetupJob.enabled }}
         {{- if .Values.solrPreSetupInitContainer }}
         {{- toYaml .Values.solrPreSetupInitContainer | nindent 8 }}
         {{- end }}
@@ -45,7 +46,7 @@ spec:
             - sh
             - -c
             - >
-              solrcloud-upload-configset.sh /app/samvera/hyrax-webapp/solr/conf &&
+              solrcloud-upload-configset.sh {{ .Values.solrConfigSetPath }} &&
               solrcloud-assign-configset.sh
         {{- end }}
         {{- if .Values.dbPreSetupInitContainer }}
@@ -75,6 +76,7 @@ spec:
             - sh
             - -c
             - db-migrate-seed.sh
+        {{- end }}
         {{- end }}
         {{- if .Values.extraInitContainers }}
         {{- toYaml .Values.extraInitContainers | nindent 8 }}

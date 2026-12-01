@@ -1,0 +1,211 @@
+suite: dbSetupJob runs db setup and the Solr configset upload in a hook Job
+templates:
+  - templates/job-db-setup.yaml
+  - templates/deployment.yaml
+tests:
+  - it: renders no Job by default
+    template: templates/job-db-setup.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: keeps the per-pod setup init containers by default
+    template: templates/deployment.yaml
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 2
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: load-solr-config
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: db-setup
+
+  - it: drops the per-pod setup init containers when enabled
+    template: templates/deployment.yaml
+    set:
+      dbSetupJob.enabled: true
+      dbPreSetupInitContainer:
+        - name: pre
+          image: img
+      extraInitContainers:
+        - name: extra
+          image: img
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 1
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: extra
+
+  - it: renders a hook ConfigMap and Secret ahead of the hook Job
+    template: templates/job-db-setup.yaml
+    set:
+      dbSetupJob.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+      - isKind:
+          of: ConfigMap
+        documentIndex: 0
+      - isKind:
+          of: Secret
+        documentIndex: 1
+      - isKind:
+          of: Job
+        documentIndex: 2
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "-1"
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "-1"
+        documentIndex: 1
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "0"
+        documentIndex: 2
+
+  - it: runs post-install when the release creates the services the Job waits on
+    template: templates/job-db-setup.yaml
+    set:
+      dbSetupJob.enabled: true
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,pre-upgrade
+
+  - it: runs pre-install when the database, Solr and Fedora are external
+    template: templates/job-db-setup.yaml
+    set:
+      dbSetupJob.enabled: true
+      postgresql.enabled: false
+      solr.enabled: false
+      fcrepo.enabled: false
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install,pre-upgrade
+
+  - it: copies the env ConfigMap from the current values
+    template: templates/job-db-setup.yaml
+    documentIndex: 0
+    set:
+      dbSetupJob.enabled: true
+      postgresql.enabled: false
+      externalPostgresql.host: newhost
+    asserts:
+      - equal:
+          path: data.DB_HOST
+          value: newhost
+
+  - it: copies the Secret from the current values
+    template: templates/job-db-setup.yaml
+    documentIndex: 1
+    set:
+      dbSetupJob.enabled: true
+      postgresql.enabled: false
+      externalPostgresql.host: pg
+      externalPostgresql.password: newpw
+    asserts:
+      - equal:
+          path: data.DB_PASSWORD
+          value: newpw
+          decodeBase64: true
+      - equal:
+          path: data.DATABASE_URL
+          value: postgresql://postgres:newpw@pg/RELEASE-NAME-hyrax?pool=5
+          decodeBase64: true
+      - exists:
+          path: data.SECRET_KEY_BASE
+
+  - it: reads env from the hook copies, not the release ConfigMap and Secret
+    template: templates/job-db-setup.yaml
+    documentIndex: 2
+    set:
+      dbSetupJob.enabled: true
+      extraEnvFrom:
+        - secretRef:
+            name: extra
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - configMapRef:
+                name: RELEASE-NAME-hyrax-db-setup
+            - secretRef:
+                name: RELEASE-NAME-hyrax-db-setup
+            - secretRef:
+                name: extra
+
+  - it: renders extraEnvVars as templates
+    template: templates/job-db-setup.yaml
+    documentIndex: 2
+    set:
+      dbSetupJob.enabled: true
+      extraEnvVars:
+        - name: FOO
+          value: "{{ .Release.Name }}-x"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FOO
+            value: RELEASE-NAME-x
+
+  - it: uploads the configset from solrConfigSetPath, then migrates and seeds
+    template: templates/job-db-setup.yaml
+    documentIndex: 2
+    set:
+      dbSetupJob.enabled: true
+      solrConfigSetPath: /app/samvera/solr/conf
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].command[2]
+          value: solrcloud-upload-configset.sh /app/samvera/solr/conf && solrcloud-assign-configset.sh && db-migrate-seed.sh
+
+  - it: skips steps turned off by skipDbMigrateSeed and loadSolrConfigSet
+    template: templates/job-db-setup.yaml
+    documentIndex: 2
+    set:
+      dbSetupJob.enabled: true
+      skipDbMigrateSeed: true
+    asserts:
+      - notMatchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: db-migrate-seed
+
+  - it: renders nothing when every step is turned off
+    template: templates/job-db-setup.yaml
+    set:
+      dbSetupJob.enabled: true
+      skipDbMigrateSeed: true
+      loadSolrConfigSet: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: runs dbPreSetupInitContainer in the Job
+    template: templates/job-db-setup.yaml
+    documentIndex: 2
+    set:
+      dbSetupJob.enabled: true
+      dbPreSetupInitContainer:
+        - name: pre
+          image: img
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: pre
+
+  - it: gives the Job pod no labels the web Service selects on
+    template: templates/job-db-setup.yaml
+    documentIndex: 2
+    set:
+      dbSetupJob.enabled: true
+    asserts:
+      - notExists:
+          path: spec.template.metadata.labels
