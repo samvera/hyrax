@@ -8,7 +8,23 @@
 {{- $steps = append $steps "db-migrate-seed.sh" }}
 {{- end }}
 {{- if $steps }}
-# pre-upgrade hooks still see the previous release's Secret, so the Job gets DB credentials from this one.
+{{- /* The Job waits on the database, Fedora and Solr, so it can't run pre-install when this release creates them. */}}
+{{- $installHook := ternary "post-install" "pre-install" (or .Values.postgresql.enabled .Values.solr.enabled .Values.fcrepo.enabled) }}
+{{- $hook := printf "%s,pre-upgrade" $installHook }}
+# Hook copies of the -env ConfigMap and Secret: pre-install runs before those exist, and pre-upgrade sees the previous release's.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "hyrax.fullname" . }}-db-setup
+  labels:
+    {{- include "hyrax.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: {{ $hook }}
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  {{- include "hyrax.envData" . | trim | nindent 2 }}
+---
 apiVersion: v1
 kind: Secret
 metadata:
@@ -16,14 +32,12 @@ metadata:
   labels:
     {{- include "hyrax.labels" . | nindent 4 }}
   annotations:
-    # post-install: on a first install, pre-install hooks run before the chart's Secret and ConfigMap exist.
-    helm.sh/hook: post-install,pre-upgrade
+    helm.sh/hook: {{ $hook }}
     helm.sh/hook-weight: "-1"
     helm.sh/hook-delete-policy: before-hook-creation
 type: Opaque
 data:
-  DB_PASSWORD: {{ include "hyrax.postgresql.password" . | b64enc }}
-  DATABASE_URL: {{ include "hyrax.postgresql.url" . | b64enc }}
+  {{- include "hyrax.secretData" . | trim | nindent 2 }}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -32,7 +46,7 @@ metadata:
   labels:
     {{- include "hyrax.labels" . | nindent 4 }}
   annotations:
-    helm.sh/hook: post-install,pre-upgrade
+    helm.sh/hook: {{ $hook }}
     helm.sh/hook-weight: "0"
     helm.sh/hook-delete-policy: before-hook-creation
 spec:
@@ -64,9 +78,9 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           envFrom:
             - configMapRef:
-                name: {{ include "hyrax.fullname" . }}-env
+                name: {{ include "hyrax.fullname" . }}-db-setup
             - secretRef:
-                name: {{ include "hyrax.fullname" . }}
+                name: {{ include "hyrax.fullname" . }}-db-setup
             {{- if .Values.solrExistingSecret }}
             - secretRef:
                 name: {{ .Values.solrExistingSecret }}
@@ -74,8 +88,6 @@ spec:
             {{- with .Values.extraEnvFrom }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
-            - secretRef:
-                name: {{ include "hyrax.fullname" . }}-db-setup
           {{- if .Values.extraEnvVars }}
           env:
             {{- include "hyrax.tplvalues.render" (dict "value" .Values.extraEnvVars "context" $) | nindent 12 }}

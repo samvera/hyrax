@@ -250,3 +250,71 @@ accessModes:
   - ReadWriteOnce
 {{- end }}
 {{- end -}}
+
+{{/*
+Env shared by the -env ConfigMap and the db setup hook.
+*/}}
+{{- define "hyrax.envData" -}}
+{{- if (or .Values.fits.enabled .Values.externalFits.enabled) }}
+CH12N_TOOL: "fits_servlet"
+{{- else }}
+CH12N_TOOL: "fits"
+{{- end }}
+DB_HOST: {{ template "hyrax.postgresql.host" . }}
+DB_PORT: {{ include "hyrax.postgresql.port" . | quote }}
+DB_USERNAME: {{ template "hyrax.postgresql.database" . }}
+{{- if .Values.memcached.enabled }}
+MEMCACHED_HOST: {{ template "hyrax.memcached.fullname" . }}
+{{- end }}
+{{- if .Values.derivativesVolume.enabled }}
+HYRAX_BRANDING_PATH: "/app/samvera/branding"
+HYRAX_DERIVATIVES_PATH: "/app/samvera/derivatives"
+HYRAX_CACHE_PATH: "/app/samvera/file_cache"
+HYRAX_UPLOAD_PATH: "/app/samvera/uploads"
+{{- end }}
+RACK_ENV: production
+RAILS_ENV: production
+{{- if .Values.redis.enabled }}
+REDIS_HOST: {{ template "hyrax.redis.host" . }}
+{{- end }}
+FCREPO_HOST: {{ template "hyrax.fcrepo.host" . }}
+FCREPO_BASE_PATH: {{ .Values.fcrepoBasePathOverride | default (printf "/%s" (include "hyrax.fullname" .)) | quote }}
+FCREPO_PORT: {{ .Values.fcrepo.servicePort | default 8080 | quote }}
+FCREPO_REST_PATH: {{ .Values.fcrepo.restPath | default "rest" }}
+{{- if .Values.fits.enabled }}
+FITS_SERVLET_URL: http://{{ template "hyrax.fits.host" . }}:{{ .Values.fits.servicePort | default 8080 }}{{ .Values.fits.subPath | default "/fits" }}
+{{- else if .Values.externalFits.enabled }}
+FITS_SERVLET_URL: {{ .Values.externalFits.url }}
+{{- end }}
+REDIS_PROVIDER: SIDEKIQ_REDIS_URL
+{{- if .Values.minio.enabled }}
+MINIO_ENDPOINT: {{ template "hyrax.minio.fullname" . }}
+{{- end }}
+SKIP_HYRAX_ENGINE_SEED: {{  .Values.skipHyraxEngineSeed | default 0 | quote }}
+SOLR_ADMIN_USER: {{ template "hyrax.solr.username" . }}
+SOLR_COLLECTION_NAME: {{ template "hyrax.solr.collectionName" . }}
+SOLR_CONFIGSET_NAME: {{ template "hyrax.fullname" . }}
+SOLR_HOST: {{ template "hyrax.solr.host" . }}
+SOLR_PORT: {{ include "hyrax.solr.port" . | quote}}
+SOLR_URL: {{ template "hyrax.solr.url" . }}
+{{- end -}}
+
+{{/*
+Secret data shared by the release Secret and the db setup hook.
+*/}}
+{{- define "hyrax.secretData" -}}
+SECRET_KEY_BASE: {{ randAlphaNum 20 | b64enc | quote }}
+DB_PASSWORD: {{ include "hyrax.postgresql.password" . | b64enc }}
+DATABASE_URL: {{ include "hyrax.postgresql.url" . | b64enc }}
+{{- if .Values.minio.enabled }}
+MINIO_ACCESS_KEY: {{ .Values.minio.auth.rootUser | b64enc}}
+MINIO_SECRET_KEY: {{ .Values.minio.auth.rootPassword | b64enc}}
+{{- end }}
+{{- if not .Values.solrExistingSecret }}
+SOLR_ADMIN_PASSWORD: {{ include "hyrax.solr.password" . | b64enc }}
+{{- end }}
+{{- if .Values.redis.enabled }}
+REDIS_PASSWORD: {{ .Values.redis.auth.password | b64enc}}
+SIDEKIQ_REDIS_URL: {{ include "hyrax.redis.url" . | b64enc }}
+{{- end }}
+{{- end -}}

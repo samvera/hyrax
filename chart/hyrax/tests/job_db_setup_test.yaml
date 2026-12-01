@@ -40,37 +40,71 @@ tests:
           path: spec.template.spec.initContainers[0].name
           value: extra
 
-  - it: renders a hook Secret ahead of the hook Job
+  - it: renders a hook ConfigMap and Secret ahead of the hook Job
     template: templates/job-db-setup.yaml
     set:
       dbSetupJob.enabled: true
     asserts:
       - hasDocuments:
-          count: 2
+          count: 3
+      - isKind:
+          of: ConfigMap
+        documentIndex: 0
       - isKind:
           of: Secret
-        documentIndex: 0
-      - equal:
-          path: metadata.annotations
-          value:
-            helm.sh/hook: post-install,pre-upgrade
-            helm.sh/hook-weight: "-1"
-            helm.sh/hook-delete-policy: before-hook-creation
-        documentIndex: 0
+        documentIndex: 1
       - isKind:
           of: Job
+        documentIndex: 2
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "-1"
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "-1"
         documentIndex: 1
       - equal:
-          path: metadata.annotations
-          value:
-            helm.sh/hook: post-install,pre-upgrade
-            helm.sh/hook-weight: "0"
-            helm.sh/hook-delete-policy: before-hook-creation
-        documentIndex: 1
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "0"
+        documentIndex: 2
 
-  - it: takes DB credentials from the current values
+  - it: runs post-install when the release creates the services the Job waits on
+    template: templates/job-db-setup.yaml
+    set:
+      dbSetupJob.enabled: true
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,pre-upgrade
+
+  - it: runs pre-install when the database, Solr and Fedora are external
+    template: templates/job-db-setup.yaml
+    set:
+      dbSetupJob.enabled: true
+      postgresql.enabled: false
+      solr.enabled: false
+      fcrepo.enabled: false
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install,pre-upgrade
+
+  - it: copies the env ConfigMap from the current values
     template: templates/job-db-setup.yaml
     documentIndex: 0
+    set:
+      dbSetupJob.enabled: true
+      postgresql.enabled: false
+      externalPostgresql.host: newhost
+    asserts:
+      - equal:
+          path: data.DB_HOST
+          value: newhost
+
+  - it: copies the Secret from the current values
+    template: templates/job-db-setup.yaml
+    documentIndex: 1
     set:
       dbSetupJob.enabled: true
       postgresql.enabled: false
@@ -85,10 +119,12 @@ tests:
           path: data.DATABASE_URL
           value: postgresql://postgres:newpw@pg/RELEASE-NAME-hyrax?pool=5
           decodeBase64: true
+      - exists:
+          path: data.SECRET_KEY_BASE
 
-  - it: lists the hook Secret last so it overrides the chart Secret
+  - it: reads env from the hook copies, not the release ConfigMap and Secret
     template: templates/job-db-setup.yaml
-    documentIndex: 1
+    documentIndex: 2
     set:
       dbSetupJob.enabled: true
       extraEnvFrom:
@@ -96,14 +132,18 @@ tests:
             name: extra
     asserts:
       - equal:
-          path: spec.template.spec.containers[0].envFrom[-1]
+          path: spec.template.spec.containers[0].envFrom
           value:
-            secretRef:
-              name: RELEASE-NAME-hyrax-db-setup
+            - configMapRef:
+                name: RELEASE-NAME-hyrax-db-setup
+            - secretRef:
+                name: RELEASE-NAME-hyrax-db-setup
+            - secretRef:
+                name: extra
 
   - it: renders extraEnvVars as templates
     template: templates/job-db-setup.yaml
-    documentIndex: 1
+    documentIndex: 2
     set:
       dbSetupJob.enabled: true
       extraEnvVars:
@@ -118,7 +158,7 @@ tests:
 
   - it: uploads the configset from solrConfigSetPath, then migrates and seeds
     template: templates/job-db-setup.yaml
-    documentIndex: 1
+    documentIndex: 2
     set:
       dbSetupJob.enabled: true
       solrConfigSetPath: /app/samvera/solr/conf
@@ -129,7 +169,7 @@ tests:
 
   - it: skips steps turned off by skipDbMigrateSeed and loadSolrConfigSet
     template: templates/job-db-setup.yaml
-    documentIndex: 1
+    documentIndex: 2
     set:
       dbSetupJob.enabled: true
       skipDbMigrateSeed: true
@@ -150,7 +190,7 @@ tests:
 
   - it: runs dbPreSetupInitContainer in the Job
     template: templates/job-db-setup.yaml
-    documentIndex: 1
+    documentIndex: 2
     set:
       dbSetupJob.enabled: true
       dbPreSetupInitContainer:
@@ -163,7 +203,7 @@ tests:
 
   - it: gives the Job pod no labels the web Service selects on
     template: templates/job-db-setup.yaml
-    documentIndex: 1
+    documentIndex: 2
     set:
       dbSetupJob.enabled: true
     asserts:

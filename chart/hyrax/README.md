@@ -89,6 +89,11 @@ init containers. With `--set dbSetupJob.enabled=true`, they run once per
 install or upgrade in a hook Job instead, so new web pods start faster.
 `skipDbMigrateSeed` and `loadSolrConfigSet` still turn each step off.
 
+The Job gets its env from hook copies of the chart's ConfigMap and Secret,
+built from the release's values. It runs `pre-install` when Postgres, Solr and
+Fedora are external, and `post-install` when the chart deploys any of them.
+On a `pre-install`, anything referenced in `extraEnvFrom` must already exist.
+
 ## With an external Fedora Commons Repository
 
 By default, this chart deploys a local Fedora Repository, backed by the
