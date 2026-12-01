@@ -79,7 +79,15 @@ Collections API, and authentication _must_ be enabled in the external Solr for
 this to work.
 
 If you want to manage your ConfigSet manually, disable this behavior with
-`--set loadSolrConfigSet=false`.
+`--set loadSolrConfigSet=false`. The ConfigSet is uploaded from
+`solrConfigSetPath`.
+
+## Database setup
+
+By default, each web pod runs `db-migrate-seed.sh` and the ConfigSet upload in
+init containers. With `--set dbSetupJob.enabled=true`, they run once per
+install or upgrade in a hook Job instead, so new web pods start faster.
+`skipDbMigrateSeed` and `loadSolrConfigSet` still turn each step off.
 
 ## With an external Fedora Commons Repository
 
