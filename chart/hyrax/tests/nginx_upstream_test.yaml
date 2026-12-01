@@ -1,0 +1,22 @@
+suite: nginx upstream (Service vs least_conn across pods)
+templates:
+  - templates/nginx-conf-configmap.yaml
+tests:
+  - it: proxies through the web Service by default
+    set:
+      nginx.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["server-block.conf"]
+          pattern: "upstream rails_app \\{\\n  server RELEASE-NAME-hyrax;\\n  keepalive 32;"
+
+  - it: with leastConn, balances across the headless Service's pods, re-resolved
+    release:
+      namespace: hyku
+    set:
+      nginx.enabled: true
+      nginx.upstream.leastConn: true
+    asserts:
+      - matchRegex:
+          path: data["server-block.conf"]
+          pattern: "least_conn;\\n  resolver kube-dns.kube-system.svc.cluster.local valid=10s;\\n  server RELEASE-NAME-hyrax-pods.hyku.svc.cluster.local:3000 resolve;"
