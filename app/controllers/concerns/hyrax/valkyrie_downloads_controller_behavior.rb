@@ -42,9 +42,21 @@ module Hyrax
         head status
       else
         send_file file.disk_path, data_options(file_metadata).except(:status)
+        close_file_after_response(file)
       end
     end
     # rubocop:enable Metrics/AbcSize, Metrics/MethodLength
+
+    # Closes the file once the server closes the response body, after sending it or when the
+    # client disconnects. Closing a Valkyrie::StorageAdapter::StreamFile deletes the temp copy
+    # that #disk_path made of it.
+    def close_file_after_response(file)
+      response.body = Rack::BodyProxy.new(response.stream) do
+        file.close
+      rescue Errno::ENOENT
+        nil
+      end
+    end
 
     def data_options(file_metadata)
       {
