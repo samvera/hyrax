@@ -313,13 +313,17 @@ postgresql:
 nginx:
   enabled: false
   image:
-    repository: nginxinc/nginx-unprivileged
+    repository: nginx/nginx-unprivileged
     pullPolicy: IfNotPresent
-    tag: 1.29-alpine
+    tag: 1.31.9-alpine
   # must stay set even when disabled - templates/ingress.yaml evaluates .Values.nginx.service.port unconditionally.
   service:
     type: ClusterIP
     port: 80
+  # leastConn: nginx balances across web pods directly; through the Service, kept-alive connections stay pinned to older pods.
+  upstream:
+    leastConn: false
+    resolver: kube-dns.kube-system.svc.cluster.local valid=10s
   resources: {}
   podSecurityContext: {}
   securityContext: {}
