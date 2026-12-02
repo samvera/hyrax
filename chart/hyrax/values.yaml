@@ -3,6 +3,9 @@
 # Declare variables to be passed into your templates.
 
 replicaCount: 1
+# Set when an external autoscaler (e.g. KEDA) owns the web replica count: omits `replicas` so
+# upgrades don't reset it. The first upgrade after enabling drops the Deployment to 1 replica.
+externallyScaled: false
 
 image:
   repository: ghcr.io/samvera/hyrax/dassie
@@ -216,6 +219,9 @@ worker:
   tolerations: []
   affinity: {}
   resources: {}
+  # Seconds Kubernetes waits after SIGTERM before SIGKILL; unset keeps the cluster default (30).
+  # Set above your longest job so scale-downs and rollouts let it finish.
+  # terminationGracePeriodSeconds: 3600
 
   # see: https://github.com/mperham/sidekiq/wiki/Kubernetes#health-checks
   readinessProbe:
@@ -228,6 +234,10 @@ worker:
     # timeoutSeconds: 1
     # failureThreshold: 10
     # successThreshold: 2
+
+  # Set when an external autoscaler (e.g. KEDA) owns the replica count: omits `replicas` so
+  # upgrades don't reset it. The first upgrade after enabling drops the Deployment to 1 replica.
+  externallyScaled: false
 
   # Scaled independently from the top-level autoscaling block, which covers web only.
   autoscaling:
@@ -303,13 +313,17 @@ postgresql:
 nginx:
   enabled: false
   image:
-    repository: nginxinc/nginx-unprivileged
+    repository: nginx/nginx-unprivileged
     pullPolicy: IfNotPresent
-    tag: 1.29-alpine
+    tag: 1.31.9-alpine
   # must stay set even when disabled - templates/ingress.yaml evaluates .Values.nginx.service.port unconditionally.
   service:
     type: ClusterIP
     port: 80
+  # leastConn: nginx balances across web pods directly; through the Service, kept-alive connections stay pinned to older pods.
+  upstream:
+    leastConn: false
+    resolver: kube-dns.kube-system.svc.cluster.local valid=10s
   resources: {}
   podSecurityContext: {}
   securityContext: {}
