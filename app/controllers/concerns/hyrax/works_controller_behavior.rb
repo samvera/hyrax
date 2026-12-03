@@ -176,7 +176,8 @@ module Hyrax
 
     def iiif_manifest_presenter
       IiifManifestPresenter.new(search_result_document(id: params[:id])).tap do |p|
-        p.hostname = request.base_url
+        # Have to force the encoding of base_url to UTF8 because Loofah will strip out ASCII-8BIT strings in Hyrax::ManifestBuilderService#deep_sanitize
+        p.hostname = request.base_url.force_encoding('UTF-8')
         p.ability = current_ability
       end
     end
@@ -381,8 +382,7 @@ module Hyrax
       # intersection, we get the files they added via BrowseEverything
       # that they have not removed from the upload widget.
       uploaded_files = params.fetch(:uploaded_files, [])
-      params.permit(selected_files: [:expires, :file_name, :url])
-      selected_files = params.fetch(:selected_files, {}).values
+      selected_files = params.permit(selected_files: [:expires, :file_name, :url]).fetch(:selected_files, {}).values
 
       browse_everything_urls = uploaded_files &
                                selected_files.map { |f| f[:url] }

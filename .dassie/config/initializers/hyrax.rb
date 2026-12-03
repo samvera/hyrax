@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 Hyrax.config do |config|
+
+  # Injected via `rails generate hyrax:iiif_viewer clover`
+  config.iiif_av_viewer = :clover
+
   # Hyrax can integrate with Zotero's Arkivo service for automatic deposit
   # of Zotero-managed research items.
   # Defaults to false.  See README for more info
@@ -87,7 +91,9 @@ Qa::Authorities::Local.register_subauthority('subjects', 'Qa::Authorities::Local
 Qa::Authorities::Local.register_subauthority('languages', 'Qa::Authorities::Local::TableBasedAuthority')
 Qa::Authorities::Local.register_subauthority('genres', 'Qa::Authorities::Local::TableBasedAuthority')
 
-# set bulkrax default work type to first curation_concern if it isn't already set
-if Bulkrax.default_work_type.blank?
-  Bulkrax.default_work_type = Hyrax.config.curation_concerns.first.to_s
+Rails.application.reloader.to_prepare do
+  # set bulkrax default work type to first curation_concern if it isn't already set
+  if Bulkrax.default_work_type.blank?
+    Bulkrax.default_work_type = Hyrax.config.curation_concerns.first.to_s
+  end
 end
