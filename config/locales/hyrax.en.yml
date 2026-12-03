@@ -476,6 +476,11 @@ en:
           feature: Feature
           header: Features
           status: Status
+      metadata_profiles:
+        import:
+          more_warnings:
+            one: and 1 more warning
+            other: and %{count} more warnings
       sidebar:
         activity: Activity
         analytics: Analytics
@@ -508,7 +513,7 @@ en:
         date_form:
           load_stats: Load Stats
         deposited_form:
-          end_label: end [defaults to now]
+          end_label: End [defaults to now]
           heading: 'Display Files Deposited:'
           start_label: Start
         deposits:
@@ -537,8 +542,6 @@ en:
           end_label: Ending [defaults to now]
           heading: Display files deposited by users
           start_label: Starting
-        workflows:
-          show_number_per_page: Show %{number}) per page
         works:
           headers:
             main: Work Statistics
@@ -579,6 +582,7 @@ en:
           works_listing: Works listing
           works_published: "<strong>%{total_count} works</strong> published"
           works_under_review: "<strong>%{total_count} works</strong> under review"
+        show_number_per_page_html: Show %{number} per page
     api:
       accepted:
         default: Your request has been accepted for processing, but processing is not complete. See job for more info.
@@ -808,6 +812,10 @@ en:
       delete_selected:
         button_label: Delete Selected
         deleting_file_from: Deleting a file from %{application_name} is permanent. Click OK to delete this file from %{application_name}, or Cancel to cancel this operation
+      destroy_collection:
+        failed:
+          one: 1 item could not be deleted.
+          other: "%{count} items could not be deleted."
       edit:
         apply_changes_to: 'Changes will be applied to: (%{x_number_of} works)'
         batch_edit_descriptions: Batch Edit Descriptions &nbsp;&nbsp;&nbsp;<small>Click on labels below to edit work descriptions.</small>
@@ -1086,6 +1094,7 @@ en:
           add_group: Add group
           add_sharing: Add Sharing
           add_user: Add user
+          as: as
           current_shared: Currently Shared With
           depositor: Depositor
           manager: Manager
@@ -1511,6 +1520,8 @@ en:
           linked_record_without_source: "m3 profile compound subproperty `%{property}` is `type: linked_record` but declares no `authority` naming a registered linked-record source"
           top_level_indexing: "m3 profile compound property `%{property}` must not declare top-level `indexing`; declare `indexing` (or `index_keys`) on each subproperty instead"
           duplicate_subproperty_name: "m3 profile compound `%{parent}` has multiple sub-properties resolving to the in-compound name `%{name}` (%{properties}); each sub-property in a compound must resolve to a unique name (set a distinct `name:`)"
+          reserved_subproperty_name: "m3 profile compound `%{parent}` sub-property `%{property}` resolves to the in-compound name `%{name}`, which is reserved; set a different `name:`"
+          malformed_subproperty_name: "m3 profile compound `%{parent}` sub-property `%{property}` resolves to the in-compound name `%{name}`, which is not made of letters, digits, and underscores; set a different `name:`"
       redirects_validator:
         errors:
           invalid_available_on: "m3 profile `redirects` property must be available on at least one work or collection class declared in this profile"
@@ -1647,8 +1658,6 @@ en:
           works_listing: Works listing
           you_manage: "<strong>%{total_count} works</strong> you can manage in the repository"
           you_own: "<strong>%{total_count} works</strong> you own in the repository"
-      sort_and_per_page:
-        number_of_results_to_display_per_page: Number of results to display per page
     nav_safety:
       change_tab_message: Are you sure you want to leave this tab?  Any unsaved data will be lost.
     notifications:
@@ -1810,6 +1819,15 @@ en:
         export_to_zotero: Export to Zotero
         export_to_zotero_details: 'Exporting to Zotero is supported via embedded metadata.  If Zotero does not automatically pick up metadata for deposited files, please report the issue via the '
     stats:
+      analytics_hints:
+        authentication: Check GOOGLE_ACCOUNT_JSON or GOOGLE_ACCOUNT_JSON_PATH. The service account key may be expired, revoked, or from the wrong Google Cloud project.
+        general: Check the application log for the full error message.
+        invalid_credentials: GOOGLE_ACCOUNT_JSON is not valid JSON (or base64-encoded JSON). Copy the service account key file again.
+        invalid_property: Check the analytics property_id setting (GOOGLE_ANALYTICS_PROPERTY_ID by default). It must be the numeric GA4 property ID, not a G- measurement ID.
+        missing_credentials_file: GOOGLE_ACCOUNT_JSON_PATH points to a file that is missing or not readable on the server. Check the path and permissions.
+        permission: Check that the service account in GOOGLE_ACCOUNT_JSON has been added to the property named by the analytics property_id setting (GOOGLE_ANALYTICS_PROPERTY_ID by default).
+        quota_exceeded: The Google request quota was exceeded. Try again later.
+      analytics_unavailable: Analytics data is not currently available.
       downloads:
         downloads: Downloads
       pageviews:
