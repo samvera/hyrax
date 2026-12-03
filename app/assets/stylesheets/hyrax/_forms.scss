@@ -195,7 +195,13 @@ form.button-to {
 
 // Consistent padding across all tab panes
 .tabs .tab-content > .tab-pane > .form-tab-content {
-  padding: 1.5rem;
+  padding: 0.5rem 1.5rem 1.5rem;
+}
+
+// Visibility side panel: the public warning comes from a translation that wraps
+// its text in <p>, so the trailing margin can't be removed with a class
+#collapsePublic > p {
+  margin-bottom: 0;
 }
 
 // Consistent vertical rhythm between form groups on the Descriptions tab
@@ -204,108 +210,6 @@ form.button-to {
   .form-group {
     margin-bottom: 1.5rem;
   }
-}
-
-// Sharing tab – Add group / Add user row layout
-.permission-add-user,
-.permission-add-group {
-  margin-bottom: 1em;
-  margin-left: 0;
-
-  legend {
-    font-size: 0.95rem;
-    padding-top: 0;
-  }
-
-  // Flex layout for the controls row. Bootstrap .form-inline sets
-  // `display: inline-block; width: auto` on .form-control children,
-  // so we need enough specificity to override.
-  .col-sm-9.form-inline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-
-    // Hide <br> tags that break the flex layout
-    br {
-      display: none;
-    }
-
-    // Result spans sit on their own line below the controls
-    > span:last-child {
-      flex-basis: 100%;
-    }
-
-    // Use gap instead of margin for button spacing
-    .btn.ml-2 {
-      margin-left: 0;
-    }
-
-    // First control (group select or user Select2 container) fills space
-    > select.form-control:first-of-type {
-      flex: 1 1 0 !important;
-      width: 0 !important;
-      min-width: 10rem;
-    }
-
-    > .select2-container {
-      flex: 1 1 0 !important;
-      min-width: 10rem;
-    }
-
-    // Hidden Select2 offscreen input – don't affect layout
-    > input.select2-offscreen,
-    > input[type="text"] {
-      position: absolute;
-      width: 0;
-      flex: 0 0 0;
-    }
-
-    // "Choose Access" select – consistent width so both rows align
-    > select.form-control:last-of-type {
-      flex: 0 0 auto !important;
-      width: auto !important;
-      min-width: 10rem;
-    }
-
-    // Add button – fixed width so both rows align
-    > .btn {
-      flex: 0 0 auto;
-      white-space: nowrap;
-    }
-  }
-}
-
-// Style the bare text input in the user row to match Bootstrap .form-control
-.permission-add-user .form-inline input[type="text"] {
-  display: block;
-  padding: 0.375rem 0.75rem;
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.5;
-  color: #495057;
-  background-color: #fff;
-  background-clip: padding-box;
-  border: 1px solid #ced4da;
-  border-radius: 0.25rem;
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-
-  &:focus {
-    color: #495057;
-    background-color: #fff;
-    border-color: #80bdff;
-    outline: 0;
-    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-  }
-}
-
-.permissions-add-user-label,
-.permissions-add-group-label {
-  border: 0;
-  font-size: 14px;
-  font-weight: bold;
-  margin-bottom: 0;
-  padding: 7px 15px;
 }
 
 // Currently Shared With table – consistent spacing
@@ -326,6 +230,125 @@ form.button-to {
   h2 {
     margin-top: 1.5rem;
     margin-bottom: 0.75rem;
+  }
+}
+
+// Multi-value and controlled-vocabulary fields
+// hydra-editor renders this markup (ul.listing > li.field-wrapper), so it can't take
+// utility classes. These rules override the gem's defaults: a 40em cap on the
+// listing, an 83% first row, and a text "Remove" link beside each extra row.
+// The `form` prefix outranks the gem's stylesheet, which loads after this one.
+form .multi_value,
+form .controlled_vocabulary {
+  .listing {
+    max-width: none;
+
+    // FieldManager makes each row an .input-group, which squares the input's right
+    // corners; the Remove control sits apart from the input, so keep them rounded
+    .input-group > .form-control {
+      @include border-radius($input-border-radius, 0);
+    }
+
+    li:first-of-type {
+      width: 100%;
+    }
+
+    // The first row has no Remove control, unless the linked-data JS has revealed
+    // it (d-block) for a saved or newly selected value
+    li:first-of-type .field-controls:not(:has(.remove.d-block)) {
+      display: none;
+    }
+
+    // Other rows: the input stretches and the Remove control sits at the right edge
+    li:not(:first-of-type),
+    li:has(.remove.d-block) {
+      display: flex;
+      align-items: center;
+
+      .form-control,
+      .select2-container {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .field-controls {
+        flex: 0 0 auto;
+        margin-left: 0;
+      }
+
+      // Show a red × in place of the "Remove" text; font-size: 0 hides the text
+      // visually but keeps it as the button's accessible name
+      .remove {
+        display: inline-block;
+        padding: 0 0 0 0.5rem;
+        font-size: 0;
+        text-decoration: none;
+
+        &::before {
+          font-family: "FontAwesome";
+          content: "\f00d"; // fa-times
+          font-size: 1rem;
+          color: $danger;
+        }
+
+        &:hover::before {
+          color: darken($danger, 10%);
+        }
+      }
+    }
+  }
+
+  // Match the multi-value "Add another" text link
+  .add .fa-plus,
+  .remove .fa-minus {
+    display: none;
+  }
+}
+
+// select2 v3 copies the control's .form-control class onto its container and then
+// draws its own bordered box inside it. Keep the form-control frame, flatten the
+// inner box, and swap select2's sprite arrow for a caret like a native select.
+.controlled_vocabulary .select2-container.form-control,
+.hyrax-compound-row .select2-container.form-control,
+.permission-add-user .select2-container.form-control,
+#relationships .select2-container.form-control,
+.edit-sharing-tab .select2-container.form-control {
+  height: auto;
+  min-height: $input-height;
+  padding: 0;
+
+  .select2-choice {
+    display: flex;
+    align-items: center;
+    height: $input-height-inner;
+    padding-left: $input-padding-x;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .select2-choices {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    min-height: 0;
+  }
+
+  .select2-arrow {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    background: transparent;
+    border-left: 0;
+
+    b {
+      width: 0;
+      height: 0;
+      background: none;
+      border-top: 5px solid $gray-600;
+      border-right: 5px solid transparent;
+      border-left: 5px solid transparent;
+    }
   }
 }
 

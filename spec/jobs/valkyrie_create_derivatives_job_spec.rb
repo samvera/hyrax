@@ -56,5 +56,57 @@ RSpec.describe ValkyrieCreateDerivativesJob, perform_enqueued: true do
         described_class.perform_now(file_sets[0].id, file_id_0)
       end
     end
+
+    context 'with the stored original file' do
+      let(:found_files) { [] }
+
+      before do
+        allow(Hyrax::DerivativeService).to receive(:for).and_return derivatives_service
+        allow(Hyrax.storage_adapter).to receive(:find_by).and_wrap_original do |original, **kwargs|
+          original.call(**kwargs).tap { |file| found_files << file }
+        end
+      end
+
+      it 'closes the file after creating derivatives' do
+        allow(derivatives_service).to receive(:create_derivatives)
+        described_class.perform_now(file_sets[0].id, file_id_0)
+
+        expect(found_files).not_to be_empty
+        expect(found_files.map(&:io)).to all(be_closed)
+      end
+
+      it 'closes the file when creating derivatives raises' do
+        allow(derivatives_service).to receive(:create_derivatives).and_raise(RuntimeError, 'derivatives failed')
+
+        expect { described_class.perform_now(file_sets[0].id, file_id_0) }
+          .to raise_error(RuntimeError, 'derivatives failed')
+        expect(found_files).not_to be_empty
+        expect(found_files.map(&:io)).to all(be_closed)
+      end
+    end
+
+    context 'with a stream file that copies the original to a temp file' do
+      let(:stream_file) do
+        Valkyrie::StorageAdapter::StreamFile.new(id: Valkyrie::ID.new('shrine://example/original'),
+                                                 io: StringIO.new('original bytes'))
+      end
+      let(:copies) { [] }
+
+      before do
+        allow(Hyrax::DerivativeService).to receive(:for).and_return derivatives_service
+        allow(Hyrax.storage_adapter).to receive(:find_by).and_return(stream_file)
+        allow(derivatives_service).to receive(:create_derivatives) do |path|
+          copies << { path: path.to_s, existed: File.exist?(path) }
+        end
+      end
+
+      it 'deletes the temp copy once derivatives are created' do
+        described_class.perform_now(file_sets[0].id, file_id_0)
+
+        expect(copies.size).to eq 1
+        expect(copies.first[:existed]).to be true
+        expect(File).not_to exist(copies.first[:path])
+      end
+    end
   end
 end
