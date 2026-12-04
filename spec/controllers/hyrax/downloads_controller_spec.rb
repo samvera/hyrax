@@ -131,6 +131,55 @@ RSpec.describe Hyrax::DownloadsController do
             expect(response.headers["Content-Length"]).to eq '8'
           end
         end
+
+        context 'when the storage adapter returns a file on disk' do
+          let(:stored_path) { Tempfile.create(['stored', '.png'], binmode: true).tap { |f| f.write(original_content) && f.close }.path }
+
+          before do
+            allow(Valkyrie::StorageAdapter).to receive(:find_by).and_wrap_original do |original, **kwargs|
+              file = original.call(**kwargs)
+              Valkyrie::StorageAdapter::File.new(id: file.id, io: File.open(stored_path, 'rb'))
+            end
+          end
+
+          after { FileUtils.rm_f(stored_path) }
+
+          it 'keeps the stored file once the response body is closed' do
+            get :show, params: { id: file_set }
+
+            expect(response.body).to eq original_content
+            response.to_a.last.close
+            expect(File).to exist(stored_path)
+          end
+        end
+
+        context 'when the storage adapter returns a stream file' do
+          before do
+            allow(Valkyrie::StorageAdapter).to receive(:find_by).and_wrap_original do |original, **kwargs|
+              file = original.call(**kwargs)
+              Valkyrie::StorageAdapter::StreamFile.new(id: file.id, io: file.io)
+            end
+          end
+
+          it 'deletes the temp copy once the response body is closed' do
+            get :show, params: { id: file_set }
+            sent_path = response.stream.to_path
+
+            expect(File.dirname(sent_path)).to eq Dir.tmpdir
+            expect(response.body).to eq original_content
+            response.to_a.last.close
+            expect(File).not_to exist(sent_path)
+          end
+
+          it 'deletes the temp copy when the body is closed before it is sent' do
+            get :show, params: { id: file_set }
+            sent_path = response.stream.to_path
+
+            expect(File).to exist(sent_path)
+            response.to_a.last.close
+            expect(File).not_to exist(sent_path)
+          end
+        end
       end
 
       # service file is only supported in valkyrie mode
