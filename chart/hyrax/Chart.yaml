@@ -2,7 +2,7 @@ apiVersion: v2
 name: hyrax
 description: An open-source, Samvera-powered digital repository system
 type: application
-version: 4.2.1
+version: 4.4.0
 appVersion: 5.2.0
 dependencies:
   - name: fcrepo
@@ -30,6 +30,6 @@ dependencies:
     repository: oci://registry-1.docker.io/bitnamicharts
     condition: solr.enabled
   - name: fits
-    version: 0.2.0
+    version: 0.5.0
     repository: https://samvera-labs.github.io/fits-charts
     condition: fits.enabled
