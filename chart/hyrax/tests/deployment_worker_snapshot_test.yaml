@@ -1,0 +1,61 @@
+suite: worker deployment snapshot
+chart:
+  version: 0.0.0
+  appVersion: 0.0.0
+templates:
+  - templates/deployment-worker.yaml
+tests:
+  - it: renders the default worker unchanged
+    asserts:
+      - matchSnapshot: {}
+
+  - it: renders a fully configured worker unchanged
+    set:
+      podAnnotations:
+        example.com/annotation: "yes"
+      imagePullSecrets:
+        - name: registry
+      solrExistingSecret: solr-secret
+      applicationExistingClaim: app-claim
+      derivativesVolume:
+        enabled: true
+        existingClaim: derivatives-claim
+      uploadsVolume:
+        enabled: true
+      extraEnvVars:
+        - name: SHARED
+          value: "{{ .Release.Name }}"
+      worker:
+        terminationGracePeriodSeconds: 600
+        extraInitContainers:
+          - name: init
+            image: busybox
+        extraEnvFrom:
+          - configMapRef:
+              name: extra
+        extraVolumeMounts:
+          - name: scratch
+            mountPath: /scratch
+        extraVolumes:
+          - name: scratch
+            emptyDir: {}
+        resources:
+          requests:
+            cpu: 500m
+        nodeSelector:
+          pool: workers
+        affinity:
+          podAntiAffinity: {}
+        tolerations:
+          - key: workers
+            operator: Exists
+        readinessProbe:
+          enabled: true
+          command: ["cat", "/tmp/ready"]
+          failureThreshold: 10
+          initialDelaySeconds: 10
+          periodSeconds: 2
+          successThreshold: 2
+          timeoutSeconds: 1
+    asserts:
+      - matchSnapshot: {}
