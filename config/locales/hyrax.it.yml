@@ -488,8 +488,10 @@ it:
         works_listing: Elenco delle opere
         works_report: Relazione sui lavori
       stats:
+        date_form:
+          load_stats: Carica statistiche
         deposited_form:
-          end_label: Fine [impostazione predefinita]
+          end_label: "Fine [predefinito: adesso]"
           heading: "Visualizza i file depositati:"
           start_label: Inizio
         repository_objects:
@@ -497,6 +499,15 @@ it:
             published: Pubblicato
             unknown: Sconosciuto
             unpublished: inedito
+        stats_by_date:
+          explanation: Le statistiche di questa sezione sono filtrate in base alle date inserite nel modulo sottostante. I dati non sono filtrati finché il modulo non viene compilato. La data di inizio è obbligatoria e la data di fine predefinita è adesso.
+          statistics_by_date: Statistiche per data
+        top_data:
+          explanation_with_limit: Questa sezione mostra i primi %{limit} elementi di ciascuna categoria
+          most_actie_users: Utenti più attivi (primi %{count})
+          top_file_format: Formati di file principali (primi %{count})
+          top_file_formats_and_users: Formati di file e utenti principali
+          view_top: Visualizza i primi %{number}
         user_deposits:
           end_label: Fine [impostazione predefinita]
           headers:
@@ -545,6 +556,7 @@ it:
           works_listing: Elenco delle opere
           works_published: "<strong>%{total_count} lavori</strong> pubblicati"
           works_under_review: "<strong>%{total_count} lavori</strong> in fase di revisione"
+        show_number_per_page_html: Mostra %{number} per pagina
     api:
       accepted:
         default: La tua richiesta è stata accettata per l'elaborazione, ma l'elaborazione non è completa. Vedere il lavoro per ulteriori informazioni.
@@ -1012,6 +1024,7 @@ it:
           add_group: Aggiungere gruppo
           add_sharing: Aggiungi condivisione
           add_user: Aggiungi utente
+          as: come
           current_shared: Attualmente condiviso con
           depositor: Depositante
           manager: Manager
@@ -1689,6 +1702,15 @@ it:
         export_to_zotero: Esporta in Zotero
         export_to_zotero_details: L'esportazione in Zotero è supportata tramite metadati incorporati. Se Zotero non raccoglie automaticamente i metadati per i file depositati, segnala il problema tramite il
     stats:
+      analytics_hints:
+        authentication: Controlla GOOGLE_ACCOUNT_JSON o GOOGLE_ACCOUNT_JSON_PATH. La chiave dell'account di servizio potrebbe essere scaduta, revocata o appartenere a un altro progetto Google Cloud.
+        general: Controlla il log dell'applicazione per il messaggio di errore completo.
+        invalid_credentials: GOOGLE_ACCOUNT_JSON non è un JSON valido (né un JSON codificato in base64). Copia di nuovo il file della chiave dell'account di servizio.
+        invalid_property: Controlla l'impostazione property_id di Analytics (per impostazione predefinita GOOGLE_ANALYTICS_PROPERTY_ID). Deve essere l'ID numerico della proprietà GA4, non un ID misurazione che inizia con G-.
+        missing_credentials_file: GOOGLE_ACCOUNT_JSON_PATH punta a un file mancante o non leggibile sul server. Controlla il percorso e i permessi.
+        permission: Verifica che l'account di servizio in GOOGLE_ACCOUNT_JSON sia stato aggiunto alla proprietà indicata dall'impostazione property_id di Analytics (per impostazione predefinita GOOGLE_ANALYTICS_PROPERTY_ID).
+        quota_exceeded: La quota di richieste di Google è stata superata. Riprova più tardi.
+      analytics_unavailable: I dati di Analytics non sono al momento disponibili.
       downloads:
         downloads: Download
       pageviews:
