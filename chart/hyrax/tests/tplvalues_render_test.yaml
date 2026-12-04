@@ -1,0 +1,79 @@
+suite: templated init containers and envFrom
+templates:
+  - templates/deployment.yaml
+  - templates/deployment-worker.yaml
+release:
+  name: my-release
+tests:
+  - it: renders templates in extraInitContainers and dbPreSetupInitContainer
+    template: templates/deployment.yaml
+    set:
+      dbPreSetupInitContainer:
+        - name: pre-setup
+          image: "busybox:{{ .Release.Name }}"
+      extraInitContainers:
+        - name: "{{ .Release.Name }}-solr-init"
+          image: busybox
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers
+          content:
+            name: pre-setup
+            image: busybox:my-release
+      - contains:
+          path: spec.template.spec.initContainers
+          content:
+            name: my-release-solr-init
+            image: busybox
+
+  - it: renders templates in extraEnvFrom on web init and app containers
+    template: templates/deployment.yaml
+    set:
+      extraEnvFrom:
+        - configMapRef:
+            name: "{{ .Release.Name }}-worker-queues"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content:
+            configMapRef:
+              name: my-release-worker-queues
+      - contains:
+          path: spec.template.spec.initContainers[?(@.name == "db-setup")].envFrom
+          content:
+            configMapRef:
+              name: my-release-worker-queues
+
+  - it: passes plain extraEnvFrom through unchanged
+    template: templates/deployment.yaml
+    set:
+      extraEnvFrom:
+        - secretRef:
+            name: plain-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content:
+            secretRef:
+              name: plain-secret
+
+  - it: renders templates in worker.extraInitContainers and worker.extraEnvFrom
+    template: templates/deployment-worker.yaml
+    set:
+      worker.extraInitContainers:
+        - name: "{{ .Release.Name }}-solr-init"
+          image: busybox
+      worker.extraEnvFrom:
+        - configMapRef:
+            name: "{{ .Release.Name }}-worker-queues"
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers
+          content:
+            name: my-release-solr-init
+            image: busybox
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content:
+            configMapRef:
+              name: my-release-worker-queues
