@@ -22,6 +22,13 @@ RSpec.describe Hyrax::OrphanCleanupService, index_adapter: :solr_index do
     Hyrax::SolrService.count("id:#{id}").positive?
   end
 
+  def create_entity(model_name, id, updated_at: 2.days.ago)
+    workflow_state = FactoryBot.create(:workflow_state)
+    Sipity::Entity.create!(proxy_for_global_id: "gid://#{GlobalID.app}/#{model_name}/#{id}",
+                           workflow: workflow_state.workflow, workflow_state: workflow_state,
+                           updated_at: updated_at)
+  end
+
   describe '#call' do
     context 'with a query service that reads through Wings', if: wings, valkyrie_adapter: :freyja_adapter do
       let(:delete) { true }
@@ -83,6 +90,55 @@ RSpec.describe Hyrax::OrphanCleanupService, index_adapter: :solr_index do
       stub_const("#{described_class}::BATCH_SIZE", 1)
 
       expect(service.call[:index_ids]).to contain_exactly(deleted_work.id.to_s)
+    end
+
+    context 'with workflow entities' do
+      let!(:live_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', work.id) }
+      let!(:orphan_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', deleted_work.id) }
+      let!(:legacy_orphan_entity) { create_entity('GenericWork', 'deleted-legacy-id') }
+
+      it 'reports entities whose object is no longer in the repository' do
+        expect(service.call[:entity_global_ids])
+          .to contain_exactly(orphan_entity.proxy_for_global_id, legacy_orphan_entity.proxy_for_global_id)
+      end
+
+      it 'reports them across several batches' do
+        stub_const("#{described_class}::BATCH_SIZE", 1)
+
+        expect(service.call[:entity_global_ids])
+          .to contain_exactly(orphan_entity.proxy_for_global_id, legacy_orphan_entity.proxy_for_global_id)
+      end
+
+      it 'skips entities changed too recently to rule out a deposit in progress' do
+        recent = create_entity('Hyrax::ValkyrieGlobalIdProxy', 'recent-id', updated_at: Time.current)
+
+        expect(described_class.new.call[:entity_global_ids]).not_to include(recent.proxy_for_global_id)
+      end
+
+      it 'skips an entity whose GlobalID cannot be parsed' do
+        unparseable = create_entity('Hyrax::ValkyrieGlobalIdProxy', 'x')
+        unparseable.update!(proxy_for_global_id: 'not a global id', updated_at: 2.days.ago)
+
+        expect(service.call[:entity_global_ids]).not_to include('not a global id')
+      end
+
+      it 'destroys nothing in a dry run' do
+        expect { service.call }.not_to change(Sipity::Entity, :count)
+      end
+
+      context 'when deleting' do
+        let(:delete) { true }
+
+        it 'destroys the orphaned entities and their comments, and leaves the rest' do
+          Sipity::Comment.create!(entity: orphan_entity, agent: Sipity::Agent(FactoryBot.create(:user)), comment: 'gone')
+
+          service.call
+
+          expect(Sipity::Entity.where(id: [orphan_entity.id, legacy_orphan_entity.id])).to be_empty
+          expect(Sipity::Comment.where(entity_id: orphan_entity.id)).to be_empty
+          expect(live_entity.reload).to be_present
+        end
+      end
     end
 
     it 'deletes nothing in a dry run' do
