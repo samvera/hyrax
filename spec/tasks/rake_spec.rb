@@ -94,6 +94,22 @@ RSpec.describe "Rake tasks" do
     end
   end
 
+  describe 'hyrax:orphans:cleanup' do
+    before do
+      load_rake_environment [File.expand_path('../../../lib/tasks/orphan_cleanup.rake', __FILE__)]
+      allow(Hyrax::OrphanCleanupService).to receive(:new).and_return(
+        instance_double(Hyrax::OrphanCleanupService,
+                        call: { file_set_ids: ['fs1'], failed_file_set_ids: [], index_ids: ['ix1', 'ix2'],
+                                entity_global_ids: ['gid://internal/GenericWork/gone1'] })
+      )
+    end
+
+    it 'reports the orphaned workflow entities with the other leftovers' do
+      expect(run_task('hyrax:orphans:cleanup'))
+        .to include('Found 1 orphaned file sets, 2 stray index documents and 1 orphaned workflow entities.')
+    end
+  end
+
   describe 'hyrax:collections', :clean_repo do
     describe ':update_collection_type_global_ids' do
       before do
