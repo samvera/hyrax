@@ -1,0 +1,66 @@
+suite: PodDisruptionBudgets
+templates:
+  - templates/pdb-web.yaml
+  - templates/pdb-worker.yaml
+release:
+  name: my-release
+tests:
+  - it: renders no PDBs by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: selects web pods with maxUnavailable by default
+    template: templates/pdb-web.yaml
+    set:
+      podDisruptionBudget.enabled: true
+    asserts:
+      - isKind:
+          of: PodDisruptionBudget
+      - equal:
+          path: spec.maxUnavailable
+          value: 1
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: hyrax
+            app.kubernetes.io/instance: my-release
+
+  - it: uses minAvailable when set
+    template: templates/pdb-web.yaml
+    set:
+      podDisruptionBudget.enabled: true
+      podDisruptionBudget.minAvailable: 2
+    asserts:
+      - equal:
+          path: spec.minAvailable
+          value: 2
+      - notExists:
+          path: spec.maxUnavailable
+
+  - it: selects worker pods
+    template: templates/pdb-worker.yaml
+    set:
+      worker.podDisruptionBudget.enabled: true
+      worker.podDisruptionBudget.maxUnavailable: 25%
+    asserts:
+      - equal:
+          path: metadata.name
+          value: my-release-hyrax-worker
+      - equal:
+          path: spec.maxUnavailable
+          value: 25%
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: hyrax-worker
+            app.kubernetes.io/instance: my-release
+
+  - it: skips the worker PDB when workers are disabled
+    template: templates/pdb-worker.yaml
+    set:
+      worker.enabled: false
+      worker.podDisruptionBudget.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
