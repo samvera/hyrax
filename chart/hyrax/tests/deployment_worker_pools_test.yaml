@@ -1,0 +1,255 @@
+suite: extra worker pools
+templates:
+  - templates/deployment-worker.yaml
+tests:
+  - it: renders only the main worker without pools
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: renders nothing when the worker is disabled
+    set:
+      worker.enabled: false
+      worker.extraPools:
+        - name: auxiliary
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: requires a pool name
+    set:
+      worker.extraPools:
+        - replicaCount: 1
+    asserts:
+      - failedTemplate:
+          errorMessage: each worker.extraPools entry needs a name
+
+  - it: gives each pool its own name and selector
+    set:
+      worker.extraPools:
+        - name: auxiliary
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-hyrax-worker-auxiliary
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: hyrax-worker-auxiliary
+            app.kubernetes.io/instance: RELEASE-NAME
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: hyrax-worker-auxiliary
+            app.kubernetes.io/instance: RELEASE-NAME
+
+  - it: falls back to worker values
+    set:
+      worker:
+        replicaCount: 2
+        terminationGracePeriodSeconds: 600
+        resources:
+          requests:
+            cpu: 500m
+        nodeSelector:
+          pool: workers
+        tolerations:
+          - key: workers
+            operator: Exists
+        affinity:
+          podAntiAffinity: {}
+        extraPools:
+          - name: auxiliary
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 600
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests:
+              cpu: 500m
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            pool: workers
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: workers
+              operator: Exists
+      - equal:
+          path: spec.template.spec.affinity
+          value:
+            podAntiAffinity: {}
+
+  - it: overrides worker values per pool
+    set:
+      worker:
+        replicaCount: 2
+        terminationGracePeriodSeconds: 600
+        resources:
+          requests:
+            cpu: 500m
+        nodeSelector:
+          pool: workers
+        extraPools:
+          - name: auxiliary
+            replicaCount: 0
+            terminationGracePeriodSeconds: 10800
+            resources:
+              limits:
+                memory: 8Gi
+            nodeSelector:
+              pool: av
+            tolerations:
+              - key: av
+                operator: Exists
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            pool: workers
+        documentIndex: 0
+      - equal:
+          path: spec.replicas
+          value: 0
+        documentIndex: 1
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 10800
+        documentIndex: 1
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            limits:
+              memory: 8Gi
+        documentIndex: 1
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            pool: av
+        documentIndex: 1
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: av
+              operator: Exists
+        documentIndex: 1
+
+  - it: keeps replicas on pools when the worker HPA is on
+    set:
+      worker.autoscaling.enabled: true
+      worker.extraPools:
+        - name: auxiliary
+    asserts:
+      - notExists:
+          path: spec.replicas
+        documentIndex: 0
+      - equal:
+          path: spec.replicas
+          value: 3
+        documentIndex: 1
+
+  - it: omits replicas on an externally scaled pool only
+    set:
+      worker.extraPools:
+        - name: auxiliary
+          externallyScaled: true
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
+        documentIndex: 0
+      - notExists:
+          path: spec.replicas
+        documentIndex: 1
+
+  - it: lets a pool opt out of worker.externallyScaled
+    set:
+      worker.externallyScaled: true
+      worker.extraPools:
+        - name: auxiliary
+          externallyScaled: false
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
+
+  - it: merges pool podAnnotations over the shared ones
+    set:
+      podAnnotations:
+        shared: "yes"
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
+      worker.extraPools:
+        - name: auxiliary
+          podAnnotations:
+            cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations
+          value:
+            shared: "yes"
+            cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
+        documentIndex: 0
+      - equal:
+          path: spec.template.metadata.annotations
+          value:
+            shared: "yes"
+            cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+        documentIndex: 1
+
+  - it: appends pool extraEnvVars to the worker container's shared env, rendering templates
+    set:
+      extraEnvVars:
+        - name: SHARED
+          value: shared
+      worker.extraPools:
+        - name: auxiliary
+          extraEnvVars: |-
+            - name: QUEUES
+              value: {{ "auxiliary" | quote }}
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: SHARED
+              value: shared
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: SHARED
+              value: shared
+            - name: QUEUES
+              value: auxiliary
+        documentIndex: 1
+      - equal:
+          path: spec.template.spec.initContainers[0].env
+          value:
+            - name: SHARED
+              value: shared
+        documentIndex: 1
+
+  - it: renders one Deployment per pool
+    set:
+      worker.extraPools:
+        - name: auxiliary
+        - name: ingest
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-hyrax-worker-ingest
+        documentIndex: 2

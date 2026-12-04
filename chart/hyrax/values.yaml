@@ -247,6 +247,24 @@ worker:
     targetCPUUtilizationPercentage: 70
     # targetMemoryUtilizationPercentage: 80
 
+  # More worker Deployments, each named <fullname>-worker-<name>, e.g. one per queue.
+  # Pools never use worker.autoscaling. Set keys replace the worker.* value; podAnnotations
+  # merge over the top-level podAnnotations and extraEnvVars append to the shared env.
+  extraPools: []
+  # - name: auxiliary
+  #   replicaCount: 1
+  #   externallyScaled: false
+  #   terminationGracePeriodSeconds: 10800
+  #   resources: {}
+  #   podAnnotations:
+  #     cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+  #   nodeSelector: {}
+  #   affinity: {}
+  #   tolerations: []
+  #   extraEnvVars:
+  #     - name: QUEUES
+  #       value: auxiliary
+
 fcrepo:
   enabled: true
   servicePort: 8080
