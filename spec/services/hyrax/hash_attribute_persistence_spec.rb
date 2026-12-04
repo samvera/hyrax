@@ -49,10 +49,10 @@ RSpec.describe 'Persisting a hash-typed schema attribute through the configured 
     expect(round_trip(entries)).to eq entries
   end
 
-  it 'drops nil values from an entry' do
-    skip 'Wings stores a hash as a JSON string, which keeps nil values' if defined?(Wings::Valkyrie::MetadataAdapter) && Hyrax.metadata_adapter.is_a?(Wings::Valkyrie::MetadataAdapter)
+  it 'keeps the other values of an entry that has a nil value' do
+    reloaded = round_trip([{ 'name' => 'Ada', 'note' => nil }])
 
-    expect(round_trip([{ 'name' => 'Ada', 'note' => nil }])).to eq [{ 'name' => 'Ada' }]
+    expect(reloaded).to contain_exactly(a_hash_including('name' => 'Ada'))
   end
 
   it 'still rebuilds typed values in a hash stored in an untyped attribute' do

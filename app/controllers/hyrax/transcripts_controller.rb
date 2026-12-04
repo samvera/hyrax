@@ -12,6 +12,7 @@ module Hyrax
       prepare_file_headers_valkyrie(metadata: file_metadata, file: file)
       response.headers['Access-Control-Allow-Origin'] = '*'
       send_file file.disk_path, data_options(file_metadata)
+      close_file_after_response(file)
     end
 
     private
