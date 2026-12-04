@@ -48,6 +48,65 @@ module Sipity
              dependent: :destroy,
              class_name: 'Sipity::Comment'
 
+    ##
+    # An entity created while its resource was in Fedora is stored under the
+    # ActiveFedora model name (e.g. gid://app/GenericWork/123) instead of the
+    # Valkyrie proxy GlobalID. Finding one by the proxy GlobalID rewrites it to
+    # the proxy GlobalID, so the resource is loaded to work out its legacy
+    # model names only once per entity. An ActiveFedora GlobalID still finds a
+    # rewritten entity.
+    #
+    # @param resource [Valkyrie::Resource, nil] the resource the GlobalID is
+    #   for, if the caller has it, to avoid loading it again
+    def self.for_global_id(gid, resource: nil)
+      find_by(proxy_for_global_id: gid.to_s) || entity_under_other_global_id(gid, resource)
+    end
+
+    ##
+    # @param gid [GlobalID, URI::GID] the proxy GlobalID of the resource
+    # @param resource [Valkyrie::Resource]
+    def self.destroy_all_for(gid, resource:)
+      where(proxy_for_global_id: [gid.to_s, *legacy_global_ids_for(resource, gid)]).destroy_all
+    end
+
+    def self.entity_under_other_global_id(gid, resource)
+      return find_by(proxy_for_global_id: proxy_global_id_for(gid).to_s) unless proxy_global_id?(gid)
+
+      resource = Hyrax.query_service.find_by(id: gid.model_id) unless resource.is_a?(Valkyrie::Resource)
+      entity = find_by(proxy_for_global_id: legacy_global_ids_for(resource, gid))
+      return if entity.nil?
+
+      entity.proxy_for_global_id = gid.to_s
+      entity.save(validate: false)
+      entity
+    rescue Valkyrie::Persistence::ObjectNotFoundError
+      nil
+    rescue ActiveRecord::RecordNotUnique
+      find_by(proxy_for_global_id: gid.to_s)
+    end
+
+    ##
+    # A model with no ActiveFedora class was stored under Wings' name for it,
+    # e.g. Wings(Monograph), which is built here so it is found even once Wings
+    # is no longer loaded.
+    def self.legacy_global_ids_for(resource, gid)
+      model_names = [resource.internal_resource]
+      model_names << "Wings(#{resource.internal_resource})" unless resource.internal_resource.start_with?('Wings(')
+      model_names << Wings::ModelRegistry.lookup(resource.class).name if defined?(Wings::ModelRegistry)
+      model_names.compact.uniq.map do |model_name|
+        URI::GID.build(app: gid.app, model_name: model_name, model_id: gid.model_id).to_s
+      end
+    end
+
+    def self.proxy_global_id?(gid)
+      gid.model_name == Hyrax::ValkyrieGlobalIdProxy.to_s
+    end
+
+    def self.proxy_global_id_for(gid)
+      URI::GID.build(app: gid.app, model_name: Hyrax::ValkyrieGlobalIdProxy.to_s, model_id: gid.model_id)
+    end
+    private_class_method :entity_under_other_global_id, :legacy_global_ids_for, :proxy_global_id?, :proxy_global_id_for
+
     def workflow_state_name
       workflow_state&.name
     end

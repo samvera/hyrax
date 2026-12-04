@@ -63,6 +63,63 @@ RSpec.describe Sipity do
       it { expect(described_class.Entity(object)).to eq entity }
     end
 
+    context "with a SolrDocument for an ActiveFedora work not yet migrated to Valkyrie",
+            :active_fedora, valkyrie_adapter: :freyja_adapter do
+      let(:work) { FactoryBot.create(:generic_work) }
+      let(:object) { SolrDocument.new(id: work.id, has_model_ssim: ["GenericWork"]) }
+      let(:workflow_state) { FactoryBot.create(:workflow_state) }
+      let!(:entity) do
+        Sipity::Entity.create(proxy_for_global_id: "gid://#{GlobalID.app}/GenericWork/#{work.id}",
+                              workflow_state: workflow_state,
+                              workflow: workflow_state.workflow)
+      end
+
+      before do
+        allow(Hyrax.config).to receive(:valkyrie_transition?).and_return(true)
+        allow(Valkyrie.config).to receive(:resource_class_resolver)
+          .and_return(->(name) { name == "GenericWork" ? GenericWorkResource : name.constantize })
+      end
+
+      it { expect(described_class.Entity(object)).to eq entity }
+    end
+
+    context "with a Valkyrie resource whose Sipity::Entity was stored under its model name",
+            valkyrie_adapter: :postgres_adapter do
+      let(:object) { valkyrie_create(:hyrax_work) }
+      let(:workflow_state) { create(:workflow_state) }
+      let!(:entity) do
+        Sipity::Entity.create(proxy_for_global_id: "gid://#{GlobalID.app}/#{object.internal_resource}/#{object.id}",
+                              workflow_state: workflow_state,
+                              workflow: workflow_state.workflow)
+      end
+
+      it { expect(described_class.Entity(object)).to eq entity }
+    end
+
+    context "with a SolrDocument for a Valkyrie resource whose Sipity::Entity was stored under its model name",
+            valkyrie_adapter: :postgres_adapter do
+      let(:resource) { valkyrie_create(:hyrax_work) }
+      let(:object) { SolrDocument.new(id: resource.id.to_s, has_model_ssim: [resource.class.name]) }
+      let(:workflow_state) { create(:workflow_state) }
+      let!(:entity) do
+        Sipity::Entity.create(proxy_for_global_id: "gid://#{GlobalID.app}/#{resource.internal_resource}/#{resource.id}",
+                              workflow_state: workflow_state,
+                              workflow: workflow_state.workflow)
+      end
+
+      it { expect(described_class.Entity(object)).to eq entity }
+    end
+
+    context "with a GlobalID for a Valkyrie resource that does not exist" do
+      let(:object) do
+        URI::GID.build(app: GlobalID.app, model_name: Hyrax::ValkyrieGlobalIdProxy.to_s, model_id: 'missing-id')
+      end
+
+      it 'raises a conversion error' do
+        expect { described_class.Entity(object) }.to raise_error Sipity::ConversionError
+      end
+    end
+
     context 'a Work' do
       let(:workflow_state) { create(:workflow_state) }
 
