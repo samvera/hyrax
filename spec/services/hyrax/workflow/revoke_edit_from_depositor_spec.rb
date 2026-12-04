@@ -38,6 +38,49 @@ RSpec.describe Hyrax::Workflow::RevokeEditFromDepositor do
       end
     end
 
+    context "when the depositor manages the work's admin set", perform_enqueued: [Hyrax::RevokeEditFromMembersJob] do
+      let(:admin_set) { FactoryBot.valkyrie_create(:hyrax_admin_set) }
+      let(:file_set) { FactoryBot.valkyrie_create(:hyrax_file_set, edit_users: [depositor.user_key]) }
+      let(:work) do
+        FactoryBot.valkyrie_create(:monograph,
+                                   admin_set_id: admin_set.id,
+                                   members: [file_set],
+                                   depositor: depositor.user_key,
+                                   edit_users: editors)
+      end
+
+      before { FactoryBot.create(:permission_template, source_id: admin_set.id.to_s, manage_users: [depositor.user_key]) }
+
+      it "keeps their edit access to the work and its file sets" do
+        workflow_method.call(target: change_set, comment: "A pleasant read", user: user)
+
+        expect(Hyrax::PermissionManager.new(resource: work).edit_users).to contain_exactly(depositor.user_key)
+        expect(Hyrax::PermissionManager.new(resource: file_set).edit_users).to contain_exactly(depositor.user_key)
+      end
+    end
+
+    context "when the depositor manages a different admin set" do
+      let(:admin_set) { FactoryBot.valkyrie_create(:hyrax_admin_set) }
+      let(:work) do
+        FactoryBot.valkyrie_create(:monograph,
+                                   admin_set_id: admin_set.id,
+                                   depositor: depositor.user_key,
+                                   edit_users: editors)
+      end
+
+      before do
+        FactoryBot.create(:permission_template, source_id: admin_set.id.to_s)
+        FactoryBot.create(:permission_template, manage_users: [depositor.user_key])
+      end
+
+      it "removes edit access" do
+        expect { workflow_method.call(target: change_set, comment: "A pleasant read", user: user) }
+          .to change { Hyrax::PermissionManager.new(resource: work).edit_users }
+          .from(contain_exactly(depositor.user_key))
+          .to be_none
+      end
+    end
+
     context "with attached FileSets", perform_enqueued: [Hyrax::RevokeEditFromMembersJob] do
       let(:work) do
         FactoryBot.valkyrie_create(:monograph,
