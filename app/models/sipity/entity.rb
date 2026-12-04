@@ -53,8 +53,12 @@ module Sipity
     # ActiveFedora model name (e.g. gid://app/GenericWork/123) instead of the
     # Valkyrie proxy GlobalID. Finding one by the proxy GlobalID rewrites it to
     # the proxy GlobalID, so the resource is loaded to work out its legacy
-    # model names only once per entity. An ActiveFedora GlobalID still finds a
-    # rewritten entity.
+    # model names only once per entity; {.rewrite_legacy_global_ids} rewrites
+    # them all up front. An ActiveFedora GlobalID still finds a rewritten
+    # entity.
+    #
+    # Run {.rewrite_legacy_global_ids} before disabling Wings: Wings is the
+    # only source of the ActiveFedora names of models registered with it.
     #
     # @param resource [Valkyrie::Resource, nil] the resource the GlobalID is
     #   for, if the caller has it, to avoid loading it again
@@ -63,10 +67,39 @@ module Sipity
     end
 
     ##
+    # An entity is skipped when its GlobalID cannot be parsed, or when its
+    # resource already has an entity under the proxy GlobalID, since
+    # proxy_for_global_id is unique.
+    #
+    # @return [Hash] the number rewritten, and the GlobalIDs skipped
+    def self.rewrite_legacy_global_ids
+      result = { rewritten: 0, skipped: [] }
+      where.not('proxy_for_global_id LIKE ?', "%/#{Hyrax::ValkyrieGlobalIdProxy}/%").find_each do |entity|
+        legacy_gid = entity.proxy_for_global_id
+        if rewrite_to_proxy_global_id(entity)
+          result[:rewritten] += 1
+        else
+          result[:skipped] << legacy_gid
+        end
+      end
+      result
+    end
+
+    ##
     # @param gid [GlobalID, URI::GID] the proxy GlobalID of the resource
     # @param resource [Valkyrie::Resource]
     def self.destroy_all_for(gid, resource:)
       where(proxy_for_global_id: [gid.to_s, *legacy_global_ids_for(resource, gid)]).destroy_all
+    end
+
+    def self.rewrite_to_proxy_global_id(entity)
+      proxy_gid = proxy_global_id_for(URI::GID.parse(entity.proxy_for_global_id)).to_s
+      return false if exists?(proxy_for_global_id: proxy_gid)
+
+      entity.proxy_for_global_id = proxy_gid
+      entity.save(validate: false)
+    rescue URI::Error, ActiveRecord::RecordNotUnique
+      false
     end
 
     def self.entity_under_other_global_id(gid, resource)
@@ -105,7 +138,8 @@ module Sipity
     def self.proxy_global_id_for(gid)
       URI::GID.build(app: gid.app, model_name: Hyrax::ValkyrieGlobalIdProxy.to_s, model_id: gid.model_id)
     end
-    private_class_method :entity_under_other_global_id, :legacy_global_ids_for, :proxy_global_id?, :proxy_global_id_for
+    private_class_method :entity_under_other_global_id, :legacy_global_ids_for, :rewrite_to_proxy_global_id,
+                         :proxy_global_id?, :proxy_global_id_for
 
     def workflow_state_name
       workflow_state&.name

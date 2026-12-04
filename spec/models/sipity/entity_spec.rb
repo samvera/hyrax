@@ -150,6 +150,59 @@ RSpec.describe Sipity::Entity, type: :model, valkyrie_adapter: :test_adapter do
     end
   end
 
+  describe '.rewrite_legacy_global_ids' do
+    let(:workflow_state) { create(:workflow_state) }
+
+    def create_entity(gid)
+      described_class.create!(proxy_for_global_id: gid,
+                              workflow_state: workflow_state,
+                              workflow: workflow_state.workflow)
+    end
+
+    def proxy_gid(id)
+      "gid://#{GlobalID.app}/Hyrax::ValkyrieGlobalIdProxy/#{id}"
+    end
+
+    it 'rewrites ActiveFedora and Wings GlobalIDs to the proxy GlobalID' do
+      work = create_entity("gid://#{GlobalID.app}/GenericWork/af1")
+      monograph = create_entity("gid://#{GlobalID.app}/Wings(Monograph)/wings1")
+
+      expect(described_class.rewrite_legacy_global_ids).to eq(rewritten: 2, skipped: [])
+      expect(work.reload.proxy_for_global_id).to eq proxy_gid('af1')
+      expect(monograph.reload.proxy_for_global_id).to eq proxy_gid('wings1')
+    end
+
+    it 'leaves proxy GlobalIDs alone' do
+      entity = create_entity(proxy_gid('valkyrie1'))
+
+      expect(described_class.rewrite_legacy_global_ids).to eq(rewritten: 0, skipped: [])
+      expect(entity.reload.proxy_for_global_id).to eq proxy_gid('valkyrie1')
+    end
+
+    it 'skips a legacy GlobalID whose resource already has a proxy entity' do
+      legacy = "gid://#{GlobalID.app}/GenericWork/dup1"
+      create_entity(legacy)
+      create_entity(proxy_gid('dup1'))
+
+      expect(described_class.rewrite_legacy_global_ids).to eq(rewritten: 0, skipped: [legacy])
+    end
+
+    it 'skips a GlobalID it cannot parse and rewrites the rest' do
+      create_entity('not a global id')
+      create_entity("gid://#{GlobalID.app}/GenericWork/af2")
+
+      expect(described_class.rewrite_legacy_global_ids).to eq(rewritten: 1, skipped: ['not a global id'])
+    end
+
+    it 'reports the legacy GlobalID when a proxy entity is created during the rewrite' do
+      legacy = "gid://#{GlobalID.app}/GenericWork/race1"
+      create_entity(legacy)
+      allow_any_instance_of(described_class).to receive(:save).and_raise(ActiveRecord::RecordNotUnique)
+
+      expect(described_class.rewrite_legacy_global_ids).to eq(rewritten: 0, skipped: [legacy])
+    end
+  end
+
   describe '.destroy_all_for' do
     let(:resource) { valkyrie_create(:hyrax_work) }
     let(:workflow_state) { create(:workflow_state) }
