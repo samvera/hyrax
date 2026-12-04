@@ -20,10 +20,21 @@ module Hyrax
         comment = create_sipity_comment
         handle_sipity_notifications(comment: comment)
         handle_additional_sipity_workflow_action_processing(comment: comment)
-        subject.work.try(:update_index) # So that the new actions and state are written into solr.
+        reindex_work # So that the new actions and state are written into solr.
       end
 
       private
+
+      ##
+      # A Valkyrie work saved by a workflow method is a new copy, so the work is
+      # reloaded rather than indexing the copy loaded before the action ran.
+      def reindex_work
+        work = subject.work
+        return work.update_index if work.respond_to?(:update_index)
+        return unless work.is_a?(Valkyrie::Resource)
+
+        Hyrax.index_adapter.save(resource: Hyrax.query_service.find_by(id: work.id))
+      end
 
       def update_sipity_workflow_state
         return true if action.resulting_workflow_state_id.blank?
