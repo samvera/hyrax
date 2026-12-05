@@ -19,7 +19,8 @@ RSpec.describe Hyrax::WorkSearchBuilder do
   describe "#query" do
     subject { builder.query }
 
-    let(:doc) { instance_double(SolrDocument) }
+    let(:depositor) { 'someone.else@example.com' }
+    let(:doc) { SolrDocument.new(id: '123abc', Hyrax::DepositSearchBuilder.depositor_field => [depositor]) }
 
     before do
       allow(SolrDocument).to receive(:find).and_return(doc)
@@ -44,10 +45,6 @@ RSpec.describe Hyrax::WorkSearchBuilder do
         let(:roles) { [] }
 
         context "and the current user is not the depositor" do
-          before do
-            allow(builder).to receive(:depositor?).and_return(false)
-          end
-
           it "filters for id, access, suppressed and type" do
             expect(subject[:fq]).to eq ["access_filter1 OR access_filter2",
                                         "{!terms f=has_model_ssim}#{class_filter_string}",
@@ -57,9 +54,7 @@ RSpec.describe Hyrax::WorkSearchBuilder do
         end
 
         context "and the current user is the depositor" do
-          before do
-            allow(builder).to receive(:depositor?).and_return(true)
-          end
+          let(:depositor) { me.user_key }
 
           it "filters for id, access, suppressed and type" do
             expect(subject[:fq]).to eq ["access_filter1 OR access_filter2",
@@ -77,10 +72,6 @@ RSpec.describe Hyrax::WorkSearchBuilder do
       end
 
       context "and the current user is not the depositor" do
-        before do
-          allow(builder).to receive(:depositor?).and_return(false)
-        end
-
         it "filters for id, access, suppressed and type" do
           expect(subject[:fq]).to eq ["access_filter1 OR access_filter2",
                                       "{!terms f=has_model_ssim}#{class_filter_string}",
@@ -90,9 +81,7 @@ RSpec.describe Hyrax::WorkSearchBuilder do
       end
 
       context "and the current user is the depositor" do
-        before do
-          allow(builder).to receive(:depositor?).and_return(true)
-        end
+        let(:depositor) { me.user_key }
 
         it "filters for id, access, suppressed and type" do
           expect(subject[:fq]).to eq ["access_filter1 OR access_filter2",
