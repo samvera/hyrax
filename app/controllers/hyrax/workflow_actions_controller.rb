@@ -40,9 +40,17 @@ module Hyrax
 
     def after_update_response
       respond_to do |wants|
-        wants.html { redirect_to [main_app, curation_concern], notice: "The #{curation_concern.class.human_readable_type} has been updated." }
+        wants.html { redirect_to after_update_location, notice: "The #{curation_concern.class.human_readable_type} has been updated." }
         wants.json { render 'hyrax/base/show', status: :ok, location: polymorphic_path([main_app, curation_concern]) }
       end
+    end
+
+    # A reviewer whose access to the work ended with the action returns to the review list
+    def after_update_location
+      id = curation_concern.id.to_s
+      return [main_app, curation_concern] if can?(:read, id)
+      return [main_app, curation_concern] if SuppressedWorkAccess.reviewer?(document: ::SolrDocument.find(id), user: current_user)
+      can?(:review, :submissions) ? hyrax.admin_workflows_path : hyrax.dashboard_path
     end
   end
 end

@@ -18,7 +18,8 @@ RSpec.describe 'Reviewing a private work in a mediated workflow', type: :feature
             { name: 'request_changes', from_states: [{ names: ['pending_review'], roles: ['approving'] }],
               transition_to: 'changes_required' },
             { name: 'request_review', from_states: [{ names: ['changes_required'], roles: ['depositing'] }],
-              transition_to: 'pending_review' }
+              transition_to: 'pending_review' },
+            { name: 'comment_only', from_states: [{ names: ['pending_review'], roles: ['approving'] }] }
           ]
         }
       ]
@@ -46,6 +47,22 @@ RSpec.describe 'Reviewing a private work in a mediated workflow', type: :feature
     page.within('.workflow-comments') { page.click_on('Submit') }
 
     expect(Sipity::Entity(work).reload.workflow_state_name).to eq 'deposited'
+    expect(page).to have_current_path(hyrax.admin_workflows_path)
+    expect(page).to have_content('The Monograph has been updated.')
+  end
+
+  it 'returns an approver to the work after a comment' do
+    login_as(approver, scope: :user)
+    visit hyrax_monograph_path(work)
+
+    page.choose('workflow_action[name]', option: 'comment_only')
+    page.within('.workflow-comments') do
+      page.fill_in('workflow_action_comment', with: 'Please check the abstract.')
+      page.click_on('Submit')
+    end
+
+    expect(page).to have_current_path(hyrax_monograph_path(work))
+    expect(page).to have_content('Please check the abstract.')
   end
 
   it "lists the work's file for the approver without showing its title" do
