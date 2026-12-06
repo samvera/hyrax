@@ -17,9 +17,20 @@ module Hyrax
     #
     # @see SuppressedWorkAccess
     def only_active_works(solr_parameters)
-      current_work = ::SolrDocument.find(blacklight_params[:id])
       return if SuppressedWorkAccess.viewable_by?(document: current_work, user: current_ability.current_user)
       super
+    end
+
+    # A workflow reviewer may find a suppressed work they have no read access to
+    def gated_discovery_filters(permission_types = discovery_permissions, ability = current_ability)
+      return [] if SuppressedWorkAccess.reviewer?(document: current_work, user: ability.current_user)
+      super
+    end
+
+    private
+
+    def current_work
+      @current_work ||= ::SolrDocument.find(blacklight_params[:id])
     end
   end
 end

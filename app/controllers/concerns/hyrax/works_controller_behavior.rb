@@ -40,8 +40,7 @@ module Hyrax
         load_and_authorize_resource class: curation_concern_type, instance_name: :curation_concern, except: [:show, :file_manager, :inspect_work, :manifest]
         before_action :ensure_migrated_object, only: :edit
 
-        # Load the fedora resource to get the etag.
-        # No need to authorize for the file manager, because it does authorization via the presenter.
+        # Load the fedora resource to get the etag; the file_manager action authorizes it itself.
         load_resource class: curation_concern_type, instance_name: :curation_concern, only: :file_manager
 
         self._curation_concern_type = curation_concern_type
@@ -131,6 +130,7 @@ module Hyrax
     end
 
     def file_manager
+      authorize! :show, curation_concern
       @form = presenter
     end
 
@@ -140,6 +140,7 @@ module Hyrax
     end
 
     def manifest
+      authorize! :show, params[:id]
       locale = params[:locale] || current_user&.preferred_locale || I18n.default_locale
       I18n.with_locale(locale) do
         headers['Access-Control-Allow-Origin'] = '*'
