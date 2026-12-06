@@ -17,7 +17,8 @@ RSpec.describe 'hyrax/base/_currently_shared.html.erb', type: :view do
       stub_model(FileSet, id: '123',
                           depositor: 'bob',
                           resource_type: ['Dataset'], in_works: [work],
-                          edit_users: ['carol@example.com'])
+                          edit_users: ['carol@example.com'],
+                          read_users: ['dana@example.com'])
     end
 
     let(:file_set_form) do
@@ -32,6 +33,14 @@ RSpec.describe 'hyrax/base/_currently_shared.html.erb', type: :view do
       # actual testing of who gets what permission access is done in
       # the EditPermissionsService (is it?!)
       expect(rendered).to have_content("Depositor")
+    end
+
+    it "shows the work depositor's grant on the file set" do
+      allow(work).to receive(:depositor).and_return('dana@example.com')
+      render partial: 'hyrax/base/currently_shared', locals: { f: file_set_form }
+      row = Capybara::Node::Simple.new(rendered).find('tbody tr', text: 'Depositor')
+
+      expect(row).to have_content('View/Download')
     end
 
     it "sends each editable grant's agent" do
@@ -113,6 +122,62 @@ RSpec.describe 'hyrax/base/_currently_shared.html.erb', type: :view do
       # public (hidden) and archivists
       expect(page.find('#file_permissions')['data-next-index']).to eq '2'
       expect(indexes).to all(be < 2)
+    end
+
+    describe "the depositor's row" do
+      let(:work) { FactoryBot.valkyrie_create(:hyrax_work, depositor: 'pat@example.com') }
+      let(:depositor_row) do
+        render partial: "hyrax/base/currently_shared", locals: { f: file_set_form }
+        Capybara::Node::Simple.new(rendered).find('tbody tr', text: 'Depositor')
+      end
+
+      before { allow(work).to receive(:depositor).and_return('pat@example.com') }
+
+      def grant_depositor(access, on: work)
+        acl = Hyrax::AccessControlList.new(resource: on)
+        acl.grant(access).to(::User.new(email: 'pat@example.com'))
+        acl.save
+      end
+
+      context "when the depositor can edit" do
+        before { grant_depositor(:edit) }
+
+        it { expect(depositor_row).to have_content('Edit access') }
+      end
+
+      context "when the depositor can only view" do
+        before { grant_depositor(:read) }
+
+        it { expect(depositor_row).to have_content('View/Download') }
+      end
+
+      context "when the depositor holds a grant the access levels don't name" do
+        before { grant_depositor(:discover) }
+
+        it { expect(depositor_row).to have_content('Discover') }
+      end
+
+      context "when the depositor holds no grant" do
+        it { expect(depositor_row).to have_content('None') }
+      end
+
+      context "on the form for a new work" do
+        let(:work) { FactoryBot.build(:hyrax_work, depositor: 'pat@example.com') }
+
+        it { expect(depositor_row).to have_content('Edit access') }
+      end
+
+      context "on a file set's form" do
+        let(:file_set) { FactoryBot.valkyrie_create(:hyrax_file_set) }
+        let(:work) { FactoryBot.valkyrie_create(:hyrax_work, depositor: 'pat@example.com', members: [file_set]) }
+        let(:form) { Hyrax::Forms::FileSetForm.for(resource: file_set).tap(&:prepopulate!) }
+
+        before { grant_depositor(:read, on: file_set) }
+
+        it "shows the work depositor's grant on the file set" do
+          expect(depositor_row).to have_content('View/Download')
+        end
+      end
     end
 
     it "gives every row a cell under each column header" do
