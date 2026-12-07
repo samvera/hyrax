@@ -1978,7 +1978,6 @@ fr:
         title: Un nom pour aider à identifier un travail.
     labels:
       collection:
-        size: Taille
         total_items: Total travaux
       collection_type:
         allow_multiple_membership: MEMBRES MULTIPLES

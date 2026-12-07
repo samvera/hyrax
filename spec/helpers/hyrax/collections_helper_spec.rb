@@ -280,7 +280,7 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
     it 'lists its contexts with the summary rows, before the profile properties' do
       allow(Hyrax::AdminSetPresenter).to receive(:terms).and_return(Hyrax::CollectionPresenter::DEFAULT_TERMS + [:contexts])
 
-      expect(helper.collection_terms_for(admin_set, dynamic: true)).to eq %i[total_items size contexts keyword]
+      expect(helper.collection_terms_for(admin_set, dynamic: true)).to eq %i[total_items contexts keyword]
     end
   end
 
@@ -319,9 +319,9 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
     end
 
     it "lists the presenter's own terms with values, as an app may define them, when no list is set" do
-      allow(presenter).to receive(:terms_with_values).and_return(%i[total_items size abstract])
+      allow(presenter).to receive(:terms_with_values).and_return(%i[total_items abstract])
 
-      expect(helper.collection_terms_with_values(presenter)).to eq %i[total_items size abstract]
+      expect(helper.collection_terms_with_values(presenter)).to eq %i[total_items abstract]
     end
 
     it "keeps the presenter's terms when no list is set and the page does not ask for the profile's" do
@@ -330,9 +330,9 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
 
     it "leaves out of the presenter's terms a field the profile limits to admins or editors" do
       properties['abstract']['indexing'] << 'editor_only'
-      allow(presenter).to receive(:terms).and_return(%i[total_items size abstract admin_note call_number])
+      allow(presenter).to receive(:terms).and_return(%i[total_items abstract admin_note call_number])
 
-      expect(helper.collection_terms_for(presenter)).to eq %i[total_items size call_number]
+      expect(helper.collection_terms_for(presenter)).to eq %i[total_items call_number]
     end
 
     context 'when entries with no view settings are marked admin-only or editor-only at the top' do
@@ -350,9 +350,9 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
 
     it "leaves out of the presenter's terms a field, compound or not, the profile keeps off collection pages" do
       properties['call_number']['view']['collection_page'] = false
-      allow(presenter).to receive(:terms).and_return(%i[total_items size abstract call_number donors])
+      allow(presenter).to receive(:terms).and_return(%i[total_items abstract call_number donors])
 
-      expect(helper.collection_terms_for(presenter)).to eq %i[total_items size abstract]
+      expect(helper.collection_terms_for(presenter)).to eq %i[total_items abstract]
     end
 
     it "leaves out of the presenter's terms a field whose only view setting keeps it off collection pages" do
@@ -373,14 +373,14 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
     it "leaves out a field whose profile entry is marked admin-only" do
       properties['call_number']['admin_only'] = true
 
-      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract]
+      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items abstract]
     end
 
     it "shows an admin who does not edit the collection its admin-only fields, not its editor-only ones" do
       properties['abstract']['indexing'] << 'editor_only'
       allow(helper).to receive(:current_ability).and_return(instance_double(Ability, admin?: true))
 
-      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size call_number admin_note]
+      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items call_number admin_note]
     end
 
     it "shows an admin by group, without an admin role, its admin-only fields" do
@@ -395,11 +395,11 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
       allow(helper).to receive(:current_ability).and_return(instance_double(Ability, admin?: false))
       allow(presenter).to receive(:editor?).and_return(true)
 
-      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract call_number]
+      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items abstract call_number]
     end
 
     it "lists the summary rows, then the profile's properties a collection page may show, in profile order, when the page asks for them" do
-      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract call_number]
+      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items abstract call_number]
     end
 
     context 'when a property sets only search_results: true' do
@@ -409,7 +409,7 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
         before { allow(Flipflop).to receive(:separate_profile_views?).and_return(false) }
 
         it "lists the property, because search_results counts toward the collection page" do
-          expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract call_number]
+          expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items abstract call_number]
         end
       end
 
@@ -417,7 +417,7 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
         before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
 
         it "leaves the property out, because search_results does not count toward the collection page" do
-          expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract]
+          expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items abstract]
         end
       end
     end
@@ -425,7 +425,7 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
     it "leaves out a property the profile keeps off show pages when the page asks for the profile's" do
       properties['abstract']['view']['show_page'] = false
 
-      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size call_number]
+      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items call_number]
     end
 
     context 'when the profile limits a summary row to admins' do
@@ -434,7 +434,7 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
       end
 
       it "leaves the row out for other viewers when the page asks for the profile's" do
-        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[size abstract call_number]
+        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[abstract call_number]
       end
     end
 
@@ -444,7 +444,7 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
       end
 
       it "leaves the row out when the page asks for the profile's" do
-        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[size abstract call_number]
+        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[abstract call_number]
       end
     end
 
@@ -454,7 +454,7 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
       end
 
       it "leaves the row out when the page asks for the profile's" do
-        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[size abstract call_number]
+        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[abstract call_number]
       end
     end
 
@@ -462,21 +462,27 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
       let(:properties) { super().merge('total_items' => { 'available_on' => on_collections, 'indexing' => ['total_items_isi'], 'view' => { 'html_dl' => true } }) }
 
       it 'lists the row once' do
-        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract call_number]
+        expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items abstract call_number]
       end
     end
 
     it "leaves out a summary row an app removes from the presenter's terms" do
       allow(Hyrax::CollectionPresenter).to receive(:terms).and_return(Hyrax::CollectionPresenter::DEFAULT_TERMS - [:total_items])
 
-      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[size abstract call_number]
+      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[abstract call_number]
+    end
+
+    it "lists the deprecated size row an app adds back to the presenter's terms" do
+      allow(Hyrax::CollectionPresenter).to receive(:terms).and_return(Hyrax::CollectionPresenter::DEFAULT_TERMS + [:size])
+
+      expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract call_number]
     end
 
     it "shows only the summary rows and properties with values when the page asks for the profile's" do
       allow(presenter).to receive(:total_items).and_return(3)
       properties['call_number']['indexing'] = ['shelf_mark_tesim']
 
-      expect(helper.collection_terms_with_values(presenter, dynamic: true)).to eq %i[total_items size abstract]
+      expect(helper.collection_terms_with_values(presenter, dynamic: true)).to eq %i[total_items abstract]
     end
 
     it 'keeps a featured property on the collection page' do
