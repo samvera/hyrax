@@ -316,4 +316,18 @@ RSpec.describe Hyrax::FlexibleSchema, :clean_repo, type: :model do
       end
     end
   end
+
+  describe '.reader_name' do
+    it 'uses the property name' do
+      expect(described_class.reader_name('shelf_mark_alt', 'name' => 'shelf_mark')).to eq 'shelf_mark'
+    end
+
+    it 'uses the key when the name is empty' do
+      expect(described_class.reader_name('shelf_mark', 'name' => nil)).to eq 'shelf_mark'
+    end
+
+    it 'uses the key of a compound subproperty' do
+      expect(described_class.reader_name('creator_name', 'name' => 'name', 'available_on' => { 'properties' => ['creator'] })).to eq 'creator_name'
+    end
+  end
 end
