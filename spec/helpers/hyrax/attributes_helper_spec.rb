@@ -3,6 +3,23 @@
 require 'rails_helper'
 
 RSpec.describe Hyrax::AttributesHelper, type: :helper do
+  describe '#view_options_for a flexible work' do
+    let(:document) { SolrDocument.new('id' => 'w1', 'schema_version_ssi' => '1') }
+    let(:presenter) { double('WorkShowPresenter', model: double('Model', model_name: GenericWork.model_name), flexible?: true, solr_document: document) }
+    let(:definitions) do
+      { abstract: { 'html_dl' => true, 'collection_page' => false, 'display_label' => {}, 'admin_only' => false, 'editor_only' => false },
+        keyword: { 'collection_page' => false, 'display_label' => {}, 'admin_only' => false, 'editor_only' => false },
+        subject: { 'collection_page' => true, 'display_label' => {}, 'admin_only' => false, 'editor_only' => false } }
+        .transform_values(&:with_indifferent_access)
+    end
+
+    before { allow(Hyrax::Schema).to receive(:m3_schema_loader).and_return(instance_double(Hyrax::M3SchemaLoader, view_definitions_for: definitions)) }
+
+    it 'leaves out properties whose only view option is for collection pages' do
+      expect(helper.view_options_for(presenter).keys).to eq [:abstract]
+    end
+  end
+
   describe '#conform_field' do
     it 'returns the field name when no render_term is set' do
       expect(helper.conform_field(:title, {})).to eq(:title)
