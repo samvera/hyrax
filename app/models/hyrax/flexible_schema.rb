@@ -49,6 +49,20 @@ class Hyrax::FlexibleSchema < ApplicationRecord
     []
   end
 
+  # @return [Boolean] whether a profile property holds many values: its
+  #   `data_type`, else its legacy `multi_value`, else its `cardinality`
+  def self.multiple_values?(config)
+    return config['data_type'] == 'array' if config.key?('data_type')
+    return config['multi_value'] if config.key?('multi_value')
+
+    if (card = config['cardinality'])
+      max = card['maximum']
+      return max.nil? || max.to_i > 1
+    end
+
+    false
+  end
+
   # Retrieve the required data to use for mappings
   def self.mappings_data_for(mapping = 'simple_dc_pmh')
     # for OAI-PMH we need the mappings and indexing info
@@ -216,23 +230,11 @@ class Hyrax::FlexibleSchema < ApplicationRecord
     values['predicate'] = values['property_uri']
     values['index_keys'] = values['indexing']
     values['context'] = values.dig('available_on', 'context')
-    values['multiple'] = determine_multiplicity(values)
+    values['multiple'] = self.class.multiple_values?(values)
 
     normalize_form_attributes(values)
 
     values
-  end
-
-  def determine_multiplicity(values)
-    return values['data_type'] == 'array' if values.key?('data_type')
-    return values['multi_value'] if values.key?('multi_value')
-
-    if (card = values['cardinality'])
-      max = card['maximum']
-      return max.nil? || max.to_i > 1
-    end
-
-    false
   end
 
   def normalize_form_attributes(values)
