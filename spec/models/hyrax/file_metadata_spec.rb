@@ -42,6 +42,21 @@ RSpec.describe Hyrax do
         expect(unpersisted_file_meta.pcdm_use.first.to_s).to eq(file_meta.pcdm_use.first.to_s)
       end
     end
+
+    context 'when given a stream file with no existing metadata' do
+      let(:file) do
+        Valkyrie::StorageAdapter::StreamFile.new(id: Valkyrie::ID.new("disk://#{Dir.tmpdir}/nested/moomin.txt"),
+                                                 io: StringIO.new('moomin'))
+      end
+
+      it 'does not copy the file to tmpdir' do
+        expect { described_class::FileMetadata(file) }.not_to change { Dir.children(Dir.tmpdir).sort }
+      end
+
+      it 'uses the id basename as original_filename' do
+        expect(described_class::FileMetadata(file)).to have_attributes(original_filename: 'moomin.txt')
+      end
+    end
   end
 end
 
