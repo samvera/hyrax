@@ -50,7 +50,8 @@ RSpec.describe Hyrax do
       end
 
       it 'does not copy the file to tmpdir' do
-        expect { described_class::FileMetadata(file) }.not_to change { Dir.children(Dir.tmpdir).sort }
+        expect(file).not_to receive(:disk_path)
+        described_class::FileMetadata(file)
       end
 
       it 'uses the id basename as original_filename' do
