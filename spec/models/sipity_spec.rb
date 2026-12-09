@@ -182,6 +182,20 @@ RSpec.describe Sipity do
     end
   end
 
+  describe '.WorkflowId' do
+    let(:workflow) { FactoryBot.create(:workflow) }
+
+    it 'casts a workflow to its id' do
+      expect(described_class.WorkflowId(workflow)).to eq workflow.id
+    end
+
+    it 'casts an object with a workflow_id to that id' do
+      entity = FactoryBot.create(:sipity_entity, workflow: workflow)
+
+      expect(described_class.WorkflowId(entity)).to eq workflow.id
+    end
+  end
+
   describe '.WorkflowState' do
     let(:workflow_state) { Sipity::WorkflowState.new(id: 1, name: 'hello') }
     let(:workflow) { create(:workflow) }
