@@ -3,15 +3,18 @@
 module Hyrax
   ##
   # Finds what interrupted work deletions leave behind: file sets that no
-  # work lists as a member, and index documents for works and file sets that
-  # are no longer in the repository. Only reports them unless +delete+ is true.
+  # work lists as a member, index documents for works and file sets that are
+  # no longer in the repository, and workflow entities for objects that are
+  # no longer in the repository. Only reports them unless +delete+ is true.
   #
   # A file set is saved before its work's member_ids are, so one changed
-  # within +min_age+ may belong to an upload still in progress and is skipped.
+  # within +min_age+ may belong to an upload still in progress and is skipped,
+  # as is a workflow entity changed within +min_age+.
   #
   # @example
   #   Hyrax::OrphanCleanupService.new(delete: true).call
-  #   # => { file_set_ids: ['abc'], failed_file_set_ids: [], index_ids: ['def'] }
+  #   # => { file_set_ids: ['abc'], failed_file_set_ids: [], index_ids: ['def'],
+  #   #      entity_global_ids: ['gid://app/Hyrax::ValkyrieGlobalIdProxy/ghi'] }
   class OrphanCleanupService
     BATCH_SIZE = 500
 
@@ -23,13 +26,16 @@ module Hyrax
     end
 
     # @return [Hash{Symbol => Array<String>}] ids of the orphaned file sets
-    #   found (or removed), those that could not be destroyed, and the stray
-    #   index documents
+    #   found (or removed), those that could not be destroyed, the stray
+    #   index documents, and the GlobalIDs of the orphaned workflow entities
     def call
       removed, failed = orphan_file_sets.partition { |file_set| remove_file_set(file_set) }
       index_ids = stray_index_ids
       remove_index_documents(index_ids)
-      { file_set_ids: ids_of(removed), failed_file_set_ids: ids_of(failed), index_ids: index_ids }
+      entities = orphan_entities
+      remove_entities(entities)
+      { file_set_ids: ids_of(removed), failed_file_set_ids: ids_of(failed), index_ids: index_ids,
+        entity_global_ids: entities.map(&:proxy_for_global_id) }
     end
 
     private
@@ -90,6 +96,27 @@ module Hyrax
     def stray_candidates_query
       models = Hyrax::ModelRegistry.work_rdf_representations + Hyrax::ModelRegistry.file_set_rdf_representations
       "{!terms f=has_model_ssim}#{models.uniq.join(',')}"
+    end
+
+    # An entity is matched to its object by the GlobalID's model_id, so one
+    # stored under an ActiveFedora model name is checked as well.
+    def orphan_entities
+      Sipity::Entity.where(updated_at: ...@min_age.ago).find_in_batches(batch_size: BATCH_SIZE).flat_map do |entities|
+        by_object_id = entities.group_by { |entity| object_id_of(entity) }.except(nil)
+        missing_from_repository(by_object_id.keys).flat_map { |id| by_object_id[id] }
+      end
+    end
+
+    def object_id_of(entity)
+      URI::GID.parse(entity.proxy_for_global_id).model_id
+    rescue URI::Error
+      nil
+    end
+
+    def remove_entities(entities)
+      entities.each { |entity| @logger.info("#{@delete ? 'Destroying' : 'Found'} orphaned workflow entity #{entity.proxy_for_global_id}") }
+      return unless @delete
+      entities.each(&:destroy)
     end
 
     def remove_file_set(file_set)
