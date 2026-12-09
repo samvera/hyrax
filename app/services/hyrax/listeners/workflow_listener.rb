@@ -42,7 +42,7 @@ module Hyrax
           event[:object]
         gid = Hyrax::ValkyrieGlobalIdProxy.new(resource: event[:object]).to_global_id
         return if gid.blank?
-        Sipity::Entity.where(proxy_for_global_id: gid.to_s).destroy_all
+        Sipity::Entity.destroy_all_for(gid, resource: event[:object])
       end
     end
   end
