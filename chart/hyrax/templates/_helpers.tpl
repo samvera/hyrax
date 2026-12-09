@@ -52,11 +52,11 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
-Worker Selector labels
+Worker Selector labels. Pass (dict "root" $ "pool" $pool); each pool gets its own name.
 */}}
 {{- define "hyrax.workerSelectorLabels" -}}
-app.kubernetes.io/name: {{ include "hyrax.name" . }}-worker
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/name: {{ include "hyrax.name" .root }}-worker{{ with .pool.name }}-{{ . }}{{ end }}
+app.kubernetes.io/instance: {{ .root.Release.Name }}
 {{- end }}
 
 {{/*
