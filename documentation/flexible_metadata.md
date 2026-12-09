@@ -351,6 +351,18 @@ Validators are independent — none depends on another having run, and each repo
 it finds rather than stopping at the first. The list order is the order messages are reported
 in, so an app may reorder it freely.
 
+Two of Hyrax's validators warn about entries that cannot apply as written:
+
+- `PropertyAliasValidator`: show pages read a property by its `name` through one reader, so a
+  property declared under another key, such as `rights_statement_optional` with
+  `name: rights_statement`, must store its values where the property keyed by that name does. It
+  warns when there is no such property, or when the alias differs from it in `indexing:` keys
+  (other than `facetable`, `stored_searchable`, `admin_only` and `editor_only`) or in
+  multiplicity.
+- `ContextClassValidator`: a context is set on an admin set for its works, so a property limited
+  to a context never applies to a collection, admin set or file set. It warns when such a
+  property lists one of those classes.
+
 ## Related features
 
 - **Compound (hierarchical) metadata**: an m3 profile (or YAML schema) can declare a `type: hash` property whose members are separate properties naming it via `available_on: { properties: [...] }` — repeatable groups of sub-fields such as `contributors`, `titles`, or `relationships`. Member sub-property types include `string`, `controlled`, `url`, `work_or_url`, and `linked_record` (a reference to a row in a database table, with an inline search-or-create picker). See [`documentation/compound_fields.md`](compound_fields.md) for declaring compounds, the supported sub-property types, indexing, and show-page rendering.
