@@ -209,6 +209,69 @@ RSpec.describe Hyrax::FlexibleCatalogConfigBuilder do
       end
     end
 
+    context 'with a property hidden from search results' do
+      let(:hidden) { { 'view' => { 'search_results' => false } } }
+      let(:shelf_mark) { { 'indexing' => %w[shelf_mark_sim shelf_mark_tesim stored_searchable] }.merge(hidden) }
+      let(:qf) { config.search_fields['all_fields'].solr_parameters[:qf].split }
+
+      it 'keeps it in keyword search without a search results column' do
+        builder.apply(profile, with_properties('shelf_mark' => shelf_mark))
+
+        expect(qf).to include('shelf_mark_tesim')
+        expect(config.index_fields).not_to include('shelf_mark_tesim')
+      end
+
+      it 'keeps a controlled property and its labels in keyword search' do
+        builder.apply(profile, with_properties('resource_type' => resource_type.merge(hidden)))
+
+        expect(qf).to include('resource_type_tesim', 'resource_type_label_tesim')
+        expect(config.index_fields).not_to include('resource_type_tesim')
+      end
+
+      %w[admin_only editor_only].each do |restriction|
+        it "leaves an #{restriction} property out of keyword search" do
+          restricted = shelf_mark.merge('indexing' => shelf_mark['indexing'] + [restriction])
+
+          builder.apply(profile, with_properties('shelf_mark' => restricted))
+
+          expect(qf).not_to include('shelf_mark_tesim')
+          expect(config.index_fields).not_to include('shelf_mark_tesim')
+        end
+      end
+
+      it 'leaves a property that is not stored-searchable out of keyword search' do
+        builder.apply(profile, with_properties('shelf_mark' => shelf_mark.merge('indexing' => %w[shelf_mark_sim])))
+
+        expect(qf).not_to include('shelf_mark_tesim')
+      end
+
+      context 'when the configuration already searches its field' do
+        let(:hiding) { with_properties('shelf_mark' => shelf_mark) }
+
+        before { config.search_fields['all_fields'].solr_parameters[:qf] << 'shelf_mark_tesim' }
+
+        it 'leaves the field in keyword search' do
+          builder.apply(hiding, hiding)
+
+          expect(qf).to include('shelf_mark_tesim')
+        end
+
+        it 'takes the field out of keyword search when the next profile drops the property' do
+          builder.apply(hiding, profile)
+
+          expect(qf).not_to include('shelf_mark_tesim')
+        end
+
+        it 'takes the field out of keyword search when the next profile restricts the property' do
+          restricted = shelf_mark.merge('indexing' => shelf_mark['indexing'] + ['admin_only'])
+
+          builder.apply(hiding, with_properties('shelf_mark' => restricted))
+
+          expect(qf).not_to include('shelf_mark_tesim')
+        end
+      end
+    end
+
     it "keeps the settings of a retired surrogate's target that a current property still uses" do
       config.add_index_field('resource_type_tesim', label: 'Resource Type', helper_method: :an_application_helper)
 

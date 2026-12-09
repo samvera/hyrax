@@ -219,9 +219,9 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
         expect(blacklight_config.index_fields).not_to have_key('internal_note_tesim')
       end
 
-      it 'does not add the property to the all_fields qf list' do
+      it 'keeps the property in the all_fields qf list' do
         qf = blacklight_config.search_fields['all_fields'].solr_parameters[:qf]
-        expect(qf).not_to include('internal_note_tesim')
+        expect(qf.split).to include('internal_note_tesim')
       end
 
       it 'still registers the facet field when indexing includes facetable' do

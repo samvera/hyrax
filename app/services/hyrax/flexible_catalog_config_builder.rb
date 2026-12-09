@@ -2,12 +2,13 @@
 
 module Hyrax
   ##
-  # Builds the flexible metadata profile's catalog fields onto a Blacklight config: an index field for
-  # each property the profile shows in search results, which keyword search also covers; a sidebar
-  # facet for each facetable property; and a hidden facet for each `render_as: faceted` property, so
-  # its links filter. Restricted properties get none of these. A property whose controlled vocabulary
-  # the configured `controlled_vocabulary_label_service` resolves facets on its label field and shows
-  # its labels in search results.
+  # Builds the flexible metadata profile's catalog fields onto a Blacklight config: keyword search
+  # over each stored-searchable property; an index field for each one the profile shows in search
+  # results; a sidebar facet for each facetable property; and a hidden facet for each
+  # `render_as: faceted` property, so its links filter. Restricted properties get none of these. A
+  # property whose controlled vocabulary the configured `controlled_vocabulary_label_service`
+  # resolves facets on its label field, shows its labels in search results and is found by them in
+  # keyword search.
   #
   # It edits the config it is given, in place. `Hyrax::FlexibleCatalogBehavior.load_flexible_schema`
   # gives it a copy of the controller's configuration as it stood before any profile was loaded, then
@@ -77,20 +78,21 @@ module Hyrax
           next
         end
 
-        # `view.search_results: false` in the m3 profile hides this property from catalog
-        # search-result columns. Only gates the dynamic add_index_field path below;
-        # properties already declared in CatalogController are left untouched, and
-        # the `qf` (query-field relevance) list is unaffected. Facet registration below
-        # is intentionally not gated — a hidden property can still be facetable.
-        if catalog_indexable?(view_options) && stored_searchable?(indexing, itemprop)
+        searchable = stored_searchable?(indexing, itemprop)
+        if searchable
+          name = blacklight_config.index_fields.keys.detect { |key| key.start_with?(itemprop) }
+          name ||= "#{itemprop}_tesim"
+        end
+
+        # `view.search_results: false` in the m3 profile only skips adding or updating this
+        # property's search-results column, so a column the CatalogController declares still
+        # shows. The property stays in keyword search and can still be facetable.
+        if searchable && catalog_indexable?(view_options)
           index_args = { itemprop:, label: }
 
           if links_to_facet?(indexing, view_options)
             index_args[:link_to_facet] = facet_name_for(itemprop, controlled_source)
           end
-
-          name = blacklight_config.index_fields.keys.detect { |key| key.start_with?(itemprop) }
-          name ||= "#{itemprop}_tesim"
 
           # for properties that DO exist in the CatalogController
           if blacklight_config.index_fields[name].present?
@@ -155,7 +157,9 @@ module Hyrax
             field.values = nil
             field.reads_labels = false
           end
+        end
 
+        if searchable
           # The label field too, so a free-text search for a term's label
           # finds the work. Without it only the opaque id matches.
           names = [name]

@@ -65,9 +65,9 @@ Visibility for restricted fields is enforced on show pages by the `field_visible
 Beyond the role flags, a property's `view:` block controls show-page and catalog visibility independently:
 
 - **Show page is opt-in via `view:`.** A property renders on the show page only when it declares a meaningful `view:` block (e.g. `html_dl: true`); a property with no `view:` block is not enrolled in show-page rendering at all (the `display_label` / `admin_only` / `editor_only` keys alone don't count). Within a rendered field, `view: { show_page: false }` hides it from the show page for everyone (the value is still stored and indexed).
-- **`view: { search_results: false }`** drops the property's column from catalog search results, while leaving it on the show page. It suppresses only the search-results column — the property can still be **facetable** (declare `facetable` in `indexing:`).
+- **`view: { search_results: false }`** drops the property's column from catalog search results, while leaving it on the show page. It suppresses only the search-results column: a stored-searchable property stays in keyword search, and the property can still be **facetable** (declare `facetable` in `indexing:`).
 
-These combine with the role flags: `admin_only` / `editor_only` remove a property from the catalog entirely (column *and* facet) at registration time, whereas `search_results: false` removes only the column.
+These combine with the role flags: `admin_only` / `editor_only` remove a property from the catalog entirely (column, facet *and* keyword search) at registration time, whereas `search_results: false` removes only the column.
 
 ### Declaring the flags
 
