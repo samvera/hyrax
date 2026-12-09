@@ -209,6 +209,102 @@ RSpec.describe Hyrax::FlexibleCatalogConfigBuilder do
       end
     end
 
+    context 'with the view options of a stored-searchable property' do
+      let(:shelf_mark) { { 'indexing' => %w[shelf_mark_sim shelf_mark_tesim stored_searchable] } }
+
+      def apply_view(view)
+        property = view.nil? ? shelf_mark : shelf_mark.merge('view' => view)
+        builder.apply(profile, with_properties('shelf_mark' => property))
+      end
+
+      it 'gives a property with no view options a column without separate profile views' do
+        allow(Flipflop).to receive(:separate_profile_views?).and_return(false)
+        apply_view(nil)
+
+        expect(config.index_fields).to include('shelf_mark_tesim')
+      end
+    end
+
+    context 'with the view options of a stored-searchable property with separate profile views' do
+      let(:shelf_mark) { { 'indexing' => %w[shelf_mark_sim shelf_mark_tesim stored_searchable] } }
+
+      before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+      def apply_view(view)
+        property = view.nil? ? shelf_mark : shelf_mark.merge('view' => view)
+        builder.apply(profile, with_properties('shelf_mark' => property))
+      end
+
+      it 'gives a property with no view options no column, but keeps it in keyword search' do
+        apply_view(nil)
+
+        expect(config.index_fields).not_to include('shelf_mark_tesim')
+        expect(config.search_fields['all_fields'].solr_parameters[:qf].split).to include('shelf_mark_tesim')
+      end
+
+      it 'gives a property with empty view options no column' do
+        apply_view({})
+
+        expect(config.index_fields).not_to include('shelf_mark_tesim')
+      end
+
+      it 'gives a property with show page view options a column' do
+        apply_view('html_dl' => true)
+
+        expect(config.index_fields).to include('shelf_mark_tesim')
+      end
+
+      it 'gives a property that only opts in to search results a column' do
+        apply_view('search_results' => true)
+
+        expect(config.index_fields).to include('shelf_mark_tesim')
+      end
+
+      it 'gives a property that only sets search results truncation a column' do
+        apply_view('search_results_truncate' => 40)
+
+        expect(config.index_fields).to include('shelf_mark_tesim')
+      end
+
+      it 'gives a property whose only view option is the deprecated label no column, as the show page ignores it' do
+        apply_view('label' => { 'en' => 'Shelf Mark' })
+
+        expect(config.index_fields).not_to include('shelf_mark_tesim')
+      end
+
+      it "keeps the profile's settings on a column the CatalogController declares for a property with no view options" do
+        config.add_index_field('resource_type_tesim', label: 'Type')
+        builder.apply(profile, profile)
+
+        field = config.index_fields['resource_type_tesim']
+        expect([field.custom_label, field.reads_labels]).to eq [true, true]
+      end
+
+      it "leaves a column the CatalogController declares as declared when the profile hides it from search results" do
+        config.add_index_field('resource_type_tesim', label: 'Type')
+        builder.apply(profile, with_properties('resource_type' => resource_type.merge('view' => { 'search_results' => false })))
+
+        field = config.index_fields['resource_type_tesim']
+        expect([field.label, field.custom_label, field.reads_labels]).to eq ['Type', nil, nil]
+      end
+
+      it 'gives a property shown on the show page but hidden from search results no column' do
+        apply_view('html_dl' => true, 'search_results' => false)
+
+        expect(config.index_fields).not_to include('shelf_mark_tesim')
+      end
+
+      it "gives a surrogate's target a column only when the surrogate's own view options ask for one" do
+        surrogate = shelf_mark.merge('name' => 'call_number', 'indexing' => %w[call_number_sim call_number_tesim stored_searchable])
+
+        builder.apply(profile, with_properties('shelf_mark' => surrogate))
+        expect(config.index_fields).not_to include('call_number_tesim')
+
+        builder.apply(profile, with_properties('shelf_mark' => surrogate.merge('view' => { 'search_results' => true })))
+        expect(config.index_fields).to include('call_number_tesim')
+      end
+    end
+
     context 'with a property hidden from search results' do
       let(:hidden) { { 'view' => { 'search_results' => false } } }
       let(:shelf_mark) { { 'indexing' => %w[shelf_mark_sim shelf_mark_tesim stored_searchable] }.merge(hidden) }

@@ -84,10 +84,10 @@ module Hyrax
           name ||= "#{itemprop}_tesim"
         end
 
-        # `view.search_results: false` in the m3 profile only skips adding or updating this
-        # property's search-results column, so a column the CatalogController declares still
-        # shows. The property stays in keyword search and can still be facetable.
-        if searchable && catalog_indexable?(view_options)
+        # When `catalog_indexable?` withholds a column, this only skips adding or updating it, so
+        # a column the CatalogController declares still shows. The property stays in keyword
+        # search and can still be facetable.
+        if searchable && catalog_indexable?(view_options, declared: blacklight_config.index_fields[name].present?)
           index_args = { itemprop:, label: }
 
           if links_to_facet?(indexing, view_options)
@@ -409,11 +409,16 @@ module Hyrax
       indexing.include?("admin_only") || indexing.include?("editor_only")
     end
 
-    # Returns false only when the m3 profile sets `view.search_results: false`
-    # for the property; absent or `true` keeps existing catalog-display behavior.
-    def catalog_indexable?(view_options)
-      return true unless view_options.is_a?(Hash)
-      view_options['search_results'] != false
+    # With the `separate_profile_views` feature, the profile adds a column only
+    # for a property with view options, as the show page does, and
+    # `view.search_results: true` alone opts one in; a column the
+    # CatalogController declares still takes the profile's settings. Without
+    # it, only `view.search_results: false` withholds a column. The deprecated
+    # `view.label`, which the show page drops, does not count as an option.
+    def catalog_indexable?(view_options, declared: false)
+      options = view_options.is_a?(Hash) ? view_options.except('label') : {}
+      return options['search_results'] != false if options.any?
+      declared || !Flipflop.separate_profile_views?
     end
 
     def facetable?(indexing)

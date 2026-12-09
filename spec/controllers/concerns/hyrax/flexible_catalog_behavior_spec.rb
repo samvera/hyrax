@@ -327,6 +327,8 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
   end
 
   describe '.catalog_indexable?' do
+    before { allow(Flipflop).to receive(:separate_profile_views?).and_return(false) }
+
     it 'returns false when view.search_results is false' do
       result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, { 'search_results' => false })
       expect(result).to be false
@@ -345,6 +347,25 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
     it 'returns true when view options are nil' do
       result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, nil)
       expect(result).to be true
+    end
+
+    context 'with separate profile views' do
+      before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+      it 'returns false when view options are nil' do
+        result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, nil)
+        expect(result).to be false
+      end
+
+      it 'returns false when view options are empty' do
+        result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, {})
+        expect(result).to be false
+      end
+
+      it 'returns true when view.search_results is true' do
+        result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, { 'search_results' => true })
+        expect(result).to be true
+      end
     end
   end
 

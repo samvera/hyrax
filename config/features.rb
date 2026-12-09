@@ -78,6 +78,13 @@ Flipflop.configure do
               description: "Enable per-record URL redirects from legacy paths to the canonical Hyku URL."
     end
 
+    # See documentation/flexible_metadata.md.
+    feature :separate_profile_views,
+            default: false,
+            description: "With flexible metadata, let the m3 profile's view options control each page separately: a property gets a " \
+                         "search-results column only when it declares view options (view: { search_results: true } is enough); " \
+                         "columns the CatalogController declares still show."
+
     feature :copy_permalink_button,
             default: false,
             description: "Show a 'Copy permalink' button on work and collection show pages that copies the record's canonical UUID-based URL to the clipboard."
