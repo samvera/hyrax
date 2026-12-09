@@ -82,8 +82,9 @@ Flipflop.configure do
     feature :separate_profile_views,
             default: false,
             description: "With flexible metadata, let the m3 profile's view options control each page separately: a property gets a " \
-                         "search-results column only when it declares view options (view: { search_results: true } is enough); " \
-                         "columns the CatalogController declares still show."
+                         "search-results column only when it declares view options (view: { search_results: true } is enough), " \
+                         "options for search results do not put a property on the show page, " \
+                         "and columns the CatalogController declares still show."
 
     feature :copy_permalink_button,
             default: false,

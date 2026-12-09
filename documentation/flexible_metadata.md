@@ -71,7 +71,7 @@ These combine with the role flags: `admin_only` / `editor_only` remove a propert
 
 #### Separate profile views
 
-The `separate_profile_views` feature, off by default, makes search-results columns opt-in the way the show page is: the profile adds a column for a stored-searchable property only when it declares view options, and `view: { search_results: true }` on its own is enough. A column the application's `CatalogController` declares still shows, with the profile's label and rendering. An admin turns it on under Features, and it takes effect on the next page load, so give the profile's properties the `view:` options they need before turning it on.
+The `separate_profile_views` feature, off by default, makes search-results columns opt-in the way the show page is: the profile adds a column for a stored-searchable property only when it declares view options, and `view: { search_results: true }` on its own is enough. A column the application's `CatalogController` declares still shows, with the profile's label and rendering. The search-results options `search_results` and `search_results_truncate` also stop counting toward the show page, so `view: { search_results: true }` gives a property a column without showing it on the show page, and `view: { search_results: false }` on its own keeps it off the show page and adds no column. An admin turns it on under Features, and it takes effect on the next page load, so give the profile's properties the `view:` options they need before turning it on.
 
 ### Declaring the flags
 
