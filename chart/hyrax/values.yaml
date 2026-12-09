@@ -39,6 +39,8 @@ externalSolrCollection: "hyrax"
 #      value: "my_hyrax_app"
 extraEnvVars: []
 
+# extraInitContainers, dbPreSetupInitContainer, extraEnvFrom and their worker.* counterparts go through tpl; write a literal {{ as {{ "{{" }}.
+
 ## Extra init containers
 ## Example
 ##
