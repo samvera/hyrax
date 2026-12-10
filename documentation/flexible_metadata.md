@@ -60,6 +60,10 @@ Restricted fields (declared with either `admin_only` or `editor_only`) are **not
 
 Visibility for restricted fields is enforced on show pages by the `field_visible?` view helper.
 
+### Work JSON
+
+A work's JSON (`/concern/<type>/:id.json`) leaves out the fields that `admin_only` and `editor_only` hide from the current user, by the same rule as the show page. A work keeps the attributes of the profile version it was saved under, so a field is left out when either that version or the current one restricts it. The JSON reads a nested `view: { admin_only: true }` as a restriction too. With flexible metadata on, the show page reads only the top-level and `indexing` flags, so there the JSON can be stricter than the page.
+
 ### `view:`-driven visibility (show page and catalog separately)
 
 Beyond the role flags, a property's `view:` block controls show-page and catalog visibility independently:
