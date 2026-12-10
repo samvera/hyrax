@@ -13,7 +13,7 @@ RSpec.describe Hyrax::Listeners::ProxyDepositListener do
 
     context 'when object has been deposited as proxy for another user' do
       it 'is a deprecated no-op' do
-        expect(Deprecation).to receive(:warn).at_least(:once)
+        expect(Hyrax.deprecator).to receive(:warn).at_least(:once)
         expect { listener.on_object_deposited(event) }
           .not_to have_enqueued_job
       end

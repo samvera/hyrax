@@ -29,7 +29,7 @@ module Hyrax
     ##
     # @deprecated
     def self.derivative_path_factory
-      Deprecation.warn("Use 'Hyrax::DerivativePath' instead.")
+      Hyrax.deprecator.warn("Use 'Hyrax::DerivativePath' instead.")
       DerivativePath
     end
   end

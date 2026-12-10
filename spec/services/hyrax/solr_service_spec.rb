@@ -225,7 +225,7 @@ RSpec.describe Hyrax::SolrService do
 
     it 'is deprecated' do
       expect(mock_instance).to receive(:commit)
-      allow(Deprecation).to receive(:warn)
+      allow(Hyrax.deprecator).to receive(:warn)
       allow(described_class).to receive(:instance).and_return(mock_instance)
       described_class.instance.commit
     end

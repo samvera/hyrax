@@ -49,8 +49,7 @@ module Hyrax
     # @api private
     # @deprecated use CatalogController.blacklight_config.document_model instead
     def self.document_model
-      Deprecation
-        .warn("Use CatalogController.blacklight_config.document_model instead.")
+      Hyrax.deprecator.warn("Use CatalogController.blacklight_config.document_model instead.")
       CatalogController.blacklight_config.document_model
     end
     private_class_method :document_model

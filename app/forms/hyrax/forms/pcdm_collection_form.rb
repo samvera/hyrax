@@ -107,7 +107,7 @@ module Hyrax
       # However, the depreciated method is still needed for some specs
       # @return [] always empty.
       def select_files
-        Deprecation.warn "`Hyrax::PcdmCollection` does not currently support thumbnail_id. Collection thumbnails need to be redesigned as part of issue #5764"
+        Hyrax.deprecator.warn "`Hyrax::PcdmCollection` does not currently support thumbnail_id. Collection thumbnails need to be redesigned as part of issue #5764"
         []
       end
 

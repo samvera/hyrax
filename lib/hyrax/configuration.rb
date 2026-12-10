@@ -1134,7 +1134,7 @@ module Hyrax
           Add `include Hyrax::Schema(:core_metadata)` to your individual work classes or set
           up flexible metadata, then set `work_default_metadata = false` in config/hyrax.rb to remove this warning.
         WARN
-        Deprecation.warn warning
+        Hyrax.deprecator.warn warning
       end
       @work_default_metadata
     end

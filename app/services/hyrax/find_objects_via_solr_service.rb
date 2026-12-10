@@ -18,7 +18,7 @@ module Hyrax
       # @param use_valkyrie [Boolean] if true, return Valkyrie resource(s); otherwise, return ActiveFedora object(s)
       # @return [Array<ActiveFedora::Base|Valkyrie::Resource>] objects matching the query
       def find_for_model_by_field_pairs(model:, field_pairs:, join_with: ' OR ', type: 'field', use_valkyrie: Hyrax.config.use_valkyrie?)
-        Deprecation.warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
+        Hyrax.deprecator(4).warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
                          "Instead, use 'Hyrax::SolrQueryService.new.with_model(...).with_field_pairs(...).get_objects'.")
 
         solr_query_builder.new
