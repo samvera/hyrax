@@ -167,7 +167,7 @@ jobs:
           --use-aliases --entrypoint ci-entrypoint.sh -w /app/samvera/hyrax-engine
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*'
           web rspec_booster --job ${{ matrix.ci_node_index }}/${{ matrix.ci_node_total }}
-      - name: Move Test Files
+      - name: Show Bundle and rename spec reports
         if: always()
         env:
           CI_TEST_APP: ${{ matrix.ci_test_app }}
@@ -175,7 +175,7 @@ jobs:
           CI_NODE_INDEX: ${{ matrix.ci_node_index }}
           RAILS_GEM_VERSION: ${{ matrix.rails_gem_version }}
         run: >-
-          mv rspec.xml rspec-${CI_TEST_APP}-${RAILS_GEM_VERSION}-${CI_NODE_INDEX}.xml
+          mv rspec.xml rspec-${CI_TEST_APP}-${RAILS_GEM_VERSION}-${CI_NODE_INDEX}.xml ; cat bundle-engine.log ; cat bundle-webapp.log
       - name: Archive spec reports
         uses: actions/upload-artifact@v7
         if: always()
