@@ -20,7 +20,13 @@ RSpec.describe "A work's JSON", type: :request do
       expect(json).not_to have_key(admin_field)
     end
 
-    it 'gives an admin both restricted properties' do
+    it 'gives an admin by group both restricted properties' do
+      login_as create(:admin)
+
+      expect(json.keys).to include(admin_field, editor_field)
+    end
+
+    it 'gives an admin by role both restricted properties' do
       login_as create(:user).tap { |admin| admin.roles << Role.find_or_create_by(name: 'admin') }
 
       expect(json.keys).to include(admin_field, editor_field)

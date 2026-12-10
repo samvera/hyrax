@@ -114,7 +114,7 @@ module Hyrax
     #   * `position: featured` — the field is rendered prominently near the top
     #     of the show page by the `featured_attributes` partial instead, so it is
     #     omitted from the attribute list to avoid duplicating it.
-    #   * `admin_only: true` — only visible to admins.
+    #   * `admin_only: true` — only visible to users the ability reports as admins.
     #   * `editor_only: true` — only visible to users the presenter reports as editors.
     # Setting both `admin_only` and `editor_only` is effectively equivalent to
     # `admin_only` alone: admins are editors of every record, so they pass both
@@ -128,7 +128,7 @@ module Hyrax
     # The block says whether the user can edit the record; it runs only for an
     # `editor_only` field.
     def hidden_by_role_flags?(view_options)
-      return true if view_options[:admin_only] && !current_user&.admin?
+      return true if view_options[:admin_only] && !current_ability.try(:admin?)
       return true if view_options[:editor_only] && !yield
       false
     end

@@ -49,7 +49,7 @@ See the official [Flexible Metadata Documentation](https://samvera.atlassian.net
 
 A property declaration can mark a field as restricted so it is hidden from public visitors. Two flags are supported, each enforcing an independent restriction:
 
-- **`admin_only`** — the field renders on show pages only when the current user has the admin role.
+- **`admin_only`** — the field renders on show pages only when the current user is an admin by `Hyrax::Ability#admin?`, which by default means membership in the admin group.
 - **`editor_only`** — the field renders on show pages only when the current user has CanCan `:edit` ability on the record being viewed. Admins satisfy this by virtue of edit permission on everything, so an `editor_only` field is visible to admins as well as to per-record editors.
 
 Each flag is an independent restrictor. When both are set on the same field, both must pass: the field renders only for users who are admin *and* an editor of the record.
