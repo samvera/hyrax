@@ -116,9 +116,7 @@ module Hyrax
         Hyrax.logger.warn("Couldn't find a parent work for FileSet: #{id}.")
       else
         doc = ::SolrDocument.find(ids.first)
-        unless current_ability.can?(:edit, doc)
-          raise WorkflowAuthorizationException if doc.suppressed? && current_ability.can?(:read, doc)
-        end
+        raise WorkflowAuthorizationException if SuppressedWorkAccess.restricted?(document: doc, ability: current_ability)
       end
       Hyrax::PresenterFactory.build_for(ids: ids,
                                         presenter_class: WorkShowPresenter,
