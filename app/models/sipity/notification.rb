@@ -18,7 +18,12 @@ module Sipity
     NOTIFICATION_TYPE_EMAIL = 'email'
 
     # TODO: There are other types, but for now, we are assuming just emails to send.
-    enum :notification_type, { NOTIFICATION_TYPE_EMAIL => NOTIFICATION_TYPE_EMAIL }
+    if Rails.version >= '8'
+      enum :notification_type, { NOTIFICATION_TYPE_EMAIL => NOTIFICATION_TYPE_EMAIL }
+    else
+      enum notification_type: { NOTIFICATION_TYPE_EMAIL => NOTIFICATION_TYPE_EMAIL }
+    end
+
 
     def self.valid_notification_types
       notification_types.keys

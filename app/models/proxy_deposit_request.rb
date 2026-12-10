@@ -118,13 +118,22 @@ class ProxyDepositRequest < ActiveRecord::Base
   CANCELED = 'canceled'
   REJECTED = 'rejected'
 
-  enum :status,
-    {
+  if Rails.version >= '8'
+    enum :status,
+         {
+           ACCEPTED => ACCEPTED,
+           CANCELED => CANCELED,
+           PENDING => PENDING,
+           REJECTED => REJECTED
+         }
+  else
+    enum status: {
       ACCEPTED => ACCEPTED,
       CANCELED => CANCELED,
       PENDING => PENDING,
       REJECTED => REJECTED
     }
+  end
 
   # @param [TrueClass,FalseClass] reset (false)  if true, reset the access controls. This revokes edit access from the depositor
   def transfer!(reset = false)
