@@ -402,6 +402,26 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
       expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract call_number]
     end
 
+    context 'when a property sets only search_results: true' do
+      before { properties['call_number']['view'] = { 'search_results' => true } }
+
+      context 'with the separate_profile_views feature off' do
+        before { allow(Flipflop).to receive(:separate_profile_views?).and_return(false) }
+
+        it "lists the property, because search_results counts toward the collection page" do
+          expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract call_number]
+        end
+      end
+
+      context 'with the separate_profile_views feature on' do
+        before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+        it "leaves the property out, because search_results does not count toward the collection page" do
+          expect(helper.collection_terms_for(presenter, dynamic: true)).to eq %i[total_items size abstract]
+        end
+      end
+    end
+
     it "leaves out a property the profile keeps off show pages when the page asks for the profile's" do
       properties['abstract']['view']['show_page'] = false
 
@@ -482,6 +502,16 @@ RSpec.describe Hyrax::CollectionsHelper, :clean_repo do
 
       it 'lists the configured properties in order, leaving out those the profile lacks, keeps off collection pages, cards or hides' do
         expect(helper.collection_terms_for(presenter)).to eq %i[call_number abstract]
+      end
+
+      context 'with the separate_profile_views feature on' do
+        before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+        it 'leaves out a listed property whose only view setting is for search results' do
+          properties['call_number']['view'] = { 'search_results' => true }
+
+          expect(helper.collection_terms_for(presenter)).to eq %i[abstract]
+        end
       end
 
       it "uses the list even where the page asks for the profile's" do

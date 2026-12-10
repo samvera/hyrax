@@ -18,6 +18,26 @@ RSpec.describe Hyrax::AttributesHelper, type: :helper do
     it 'leaves out properties whose only view option is for collection pages' do
       expect(helper.view_options_for(presenter).keys).to eq [:abstract]
     end
+
+    context 'when a property sets only collection_page: false and search_results: true' do
+      before { definitions[:keyword][:search_results] = true }
+
+      context 'with the separate_profile_views feature off' do
+        before { allow(Flipflop).to receive(:separate_profile_views?).and_return(false) }
+
+        it 'shows the property, because search_results counts toward the work page' do
+          expect(helper.view_options_for(presenter).keys).to eq %i[abstract keyword]
+        end
+      end
+
+      context 'with the separate_profile_views feature on' do
+        before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+        it 'leaves the property out, because neither option counts toward the work page' do
+          expect(helper.view_options_for(presenter).keys).to eq [:abstract]
+        end
+      end
+    end
   end
 
   describe '#conform_field' do

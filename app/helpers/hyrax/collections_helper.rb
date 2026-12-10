@@ -257,7 +257,7 @@ module Hyrax
     def profile_view_definitions(presenter)
       presenter.profile_properties.each_with_object({}) do |(name, details), definitions|
         options = Hyrax::M3SchemaLoader::M3AttributeDefinition.new(name, details).view_options
-        definitions[name.to_sym] = options unless options.without(:display_label, :admin_only, :editor_only).empty?
+        definitions[name.to_sym] = options unless options.without(*Hyrax::M3SchemaLoader.view_keys_ignored_for_show_page).empty?
       end
     end
 

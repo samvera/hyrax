@@ -134,7 +134,7 @@ module Hyrax
     # `collection_page` is for collection pages, so on its own it does not put
     # a field on a work page.
     def collection_page_only?(view_options)
-      view_options.without(:display_label, :admin_only, :editor_only, :collection_page).empty?
+      view_options.without(*Hyrax::M3SchemaLoader.view_keys_ignored_for_show_page, :collection_page).empty?
     end
   end
 end
