@@ -28,7 +28,7 @@ module Hyrax::FileSetHelper
   # @param presenter [Object]
   # @param locals [Hash{Symbol => Object}]
   def media_display(presenter, locals = {})
-    Deprecation.warn("the helper `media_display` renders a partial name " \
+    Hyrax.deprecator.warn("the helper `media_display` renders a partial name " \
                      "provided by `media_display_partial`. Callers " \
                      "should render `media_display_partial(file_set) directly
                      instead.")

@@ -5,7 +5,7 @@ module Hyrax
   # @deprecated use +Hyrax::Indexers::AdministrativeSetIndexer+ instead
   class AdministrativeSetIndexer < Hyrax::Indexers::AdministrativeSetIndexer
     def initialize(*args, **kwargs)
-      Deprecation.warn "`Hyrax::AdministrativeSetIndexer` is deprecated. Use `Hyrax::Indexers::AdministrativeSetIndexer` instead."
+      Hyrax.deprecator.warn "`Hyrax::AdministrativeSetIndexer` is deprecated. Use `Hyrax::Indexers::AdministrativeSetIndexer` instead."
       super
     end
   end

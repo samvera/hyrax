@@ -70,6 +70,6 @@ module Hyrax
       end
     end
     alias original_file primary_file
-    deprecation_deprecate :original_file
+    Hyrax.deprecator.deprecate_methods(self, :original_file)
   end
 end

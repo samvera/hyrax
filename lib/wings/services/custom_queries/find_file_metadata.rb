@@ -121,7 +121,7 @@ module Wings
       private
 
       def warn_about_deprecation
-        Deprecation.warn("use_valkyrie: is deprecated for valkyrie/wings queries")
+        Hyrax.deprecator.warn("use_valkyrie: is deprecated for valkyrie/wings queries")
       end
     end
   end

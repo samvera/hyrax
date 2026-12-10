@@ -92,7 +92,7 @@ module Hyrax
         We are removing it from Hyrax as it has proven hard to debug or trace.
         Please include form field behaviors in your form classes directly.
       WARN
-      Deprecation.warn warning
+      Hyrax.deprecator.warn warning
       descendant.include(behavior)
     end
     # rubocop:enable Metrics/MethodLength

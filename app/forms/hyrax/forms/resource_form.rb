@@ -93,7 +93,7 @@ module Hyrax
 
         if resource.nil?
           if !deprecated_resource.nil?
-            Deprecation.warn "Initializing Valkyrie forms without an explicit resource parameter is deprecated. Pass the resource with `resource:` instead."
+            Hyrax.deprecator.warn "Initializing Valkyrie forms without an explicit resource parameter is deprecated. Pass the resource with `resource:` instead."
             # Remove form definitions for attributes the model doesn't support,
             # mirroring the cleanup in the resource: keyword path below.
             if deprecated_resource.respond_to?(:flexible?) && deprecated_resource.flexible?
@@ -182,7 +182,7 @@ module Hyrax
         #   change_set = Hyrax::Forms::ResourceForm.for(resource: monograph)
         def for(deprecated_resource = nil, resource: nil, admin_set_id: nil)
           if resource.nil? && !deprecated_resource.nil?
-            Deprecation.warn "Initializing Valkyrie forms without an explicit resource parameter is deprecated. Pass the resource with `resource:` instead."
+            Hyrax.deprecator.warn "Initializing Valkyrie forms without an explicit resource parameter is deprecated. Pass the resource with `resource:` instead."
             return self.for(resource: deprecated_resource, admin_set_id: admin_set_id)
           end
           apply_admin_set_contexts(resource: resource, admin_set_id: admin_set_id)
@@ -191,7 +191,7 @@ module Hyrax
           begin
             klass.new(resource: resource)
           rescue ArgumentError
-            Deprecation.warn "Initializing Valkyrie forms without an explicit resource parameter is deprecated. #{klass} should be updated accordingly."
+            Hyrax.deprecator.warn "Initializing Valkyrie forms without an explicit resource parameter is deprecated. #{klass} should be updated accordingly."
             klass.new(resource)
           end
         end

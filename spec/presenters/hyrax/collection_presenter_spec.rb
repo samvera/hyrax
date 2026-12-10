@@ -355,7 +355,7 @@ RSpec.describe Hyrax::CollectionPresenter do
 
     describe '#size' do
       it 'returns a hard-coded string and issues a deprecation warning' do
-        expect(Deprecation).to receive(:warn).once
+        expect(Hyrax.deprecator(4)).to receive(:warn).once
         expect(presenter.size).to eq('unknown')
       end
     end
