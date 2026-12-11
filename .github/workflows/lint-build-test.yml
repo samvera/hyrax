@@ -111,15 +111,15 @@ jobs:
       fail-fast: false
       matrix:
         ci_test_app: [dassie,koppie,sirenia,allinson]
+        rails_gem_version: ['6.1', '8.1']
         ci_node_total: [4]
         ci_node_index: [0,1,2,3]
-        rails_gem_version: ['6.1', '8.1']
         exclude:
           - ci_test_app: 'koppie'
             rails_gem_version: '6.1'
           - ci_test_app: 'sirenia'
             rails_gem_version: '6.1'
-          - ci_test_app: 'allison'
+          - ci_test_app: 'allinson'
             rails_gem_version: '6.1'
     steps:
       - name: Checkout
@@ -166,6 +166,7 @@ jobs:
           docker compose -f docker-compose-${{ matrix.ci_test_app }}.yml run -T --quiet-pull --pull missing
           --use-aliases --entrypoint ci-entrypoint.sh -w /app/samvera/hyrax-engine
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*'
+          -e HYRAX_GEM_VERSION=${{ matrix.rails_gem_version }}
           web rspec_booster --job ${{ matrix.ci_node_index }}/${{ matrix.ci_node_total }}
       - name: Show Bundle and rename spec reports
         if: always()
