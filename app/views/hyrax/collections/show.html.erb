@@ -39,7 +39,7 @@
           <div class="hyc-bugs">
             <div class="hyc-item-count">
               <b><%= @presenter.total_viewable_items %></b>
-              <%= pluralize(@presenter.total_viewable_items, t('.item_count')) %></div>
+              <%= t('.item_count').pluralize(@presenter.total_viewable_items, I18n.locale) %></div>
 
             <% unless @presenter.creator.blank? %>
                 <div class="hyc-created-by">Created by: <%= @presenter.creator.first %></div>
@@ -57,8 +57,15 @@
   </div>
 
   <div class="row hyc-body">
-    <div class="col-md-8 hyc-description">
+    <div class="<%= @presenter.default_thumbnail? ? 'col-md-12' : 'col-md-8' %> hyc-description">
       <%= render 'collection_description', presenter: @presenter %>
+
+      <% unless collection_search_parameters? %>
+          <div class="hyc-metadata">
+            <h2><%= t('hyrax.dashboard.collections.show.metadata_header') %></h2>
+            <%= render 'show_descriptions' %>
+          </div>
+      <% end %>
 
       <% if @presenter.collection_type_is_nestable? && @presenter.total_parent_collections > 0 %>
           <div class="hyc-blacklight hyc-bl-title">
@@ -72,13 +79,11 @@
       <% end %>
 
     </div>
-    <div class="col-md-4 hyc-metadata">
-      <%= render 'hyrax/collections/media_display', presenter: @presenter %>
-      <% unless collection_search_parameters? %>
-          <h2><%= t('hyrax.dashboard.collections.show.metadata_header') %></h2>
-          <%= render 'show_descriptions' %>
-      <% end %>
-    </div>
+    <% unless @presenter.default_thumbnail? %>
+        <div class="col-md-4 hyc-media">
+          <%= render 'hyrax/collections/media_display', presenter: @presenter %>
+        </div>
+    <% end %>
   </div>
 
   <!-- Search results label -->
