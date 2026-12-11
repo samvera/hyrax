@@ -51,6 +51,21 @@ RSpec.describe Hyrax::SolrService do
     end
   end
 
+  describe '#ping with a timeout' do
+    subject(:service) { described_class.new(use_valkyrie: true) }
+    let(:timeout_conn) { instance_double(RSolr::Client) }
+
+    it 'pings on a separate connection with the timeout' do
+      allow(mock_conn).to receive(:options).and_return(url: 'http://solr:8983/solr/hyrax/')
+      expect(RSolr).to receive(:connect)
+        .with({ url: 'http://solr:8983/solr/hyrax/', timeout: 2, open_timeout: 2 })
+        .and_return(timeout_conn)
+      expect(timeout_conn).to receive(:get).with('admin/ping').and_return('status' => 'OK')
+
+      expect(service.ping(timeout: 2)).to be true
+    end
+  end
+
   describe "#post" do
     it "calls solr" do
       stub_result = double("Result")

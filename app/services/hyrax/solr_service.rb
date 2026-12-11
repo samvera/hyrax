@@ -70,9 +70,12 @@ module Hyrax
     ##
     # Sends a ping request to solr
     #
+    # @param timeout [Integer, nil] seconds before the ping gives up, on a separate
+    #   connection; `nil` uses the main connection and its settings
     # @return [Boolean] `true` if the ping is successful
-    def ping
-      response = connection.get('admin/ping')
+    def ping(timeout: nil)
+      conn = timeout ? RSolr.connect(connection.options.merge(timeout: timeout, open_timeout: timeout)) : connection
+      response = conn.get('admin/ping')
       response['status'] == "OK"
     end
 
