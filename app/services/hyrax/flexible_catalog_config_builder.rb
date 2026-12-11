@@ -73,7 +73,7 @@ module Hyrax
         # prevents all restricted fields from being added to blacklight config
         # to prevent them from being exposed in catalog search results.
         # They remain available on show pages, based on visibility.
-        if restricted_field?(indexing)
+        if restricted_field?(prop)
           remove_from_blacklight_config!(itemprop, indexing)
           next
         end
@@ -400,13 +400,14 @@ module Hyrax
       indexing.include?('stored_searchable') || indexing.include?("#{itemprop}_tesim")
     end
 
-    # True when the property declares `admin_only` or `editor_only` in its
-    # indexing array. Restricted fields are never exposed through the
-    # Blacklight catalog (no index column, no facet, no free-text match);
-    # visibility is enforced on show pages by the `field_visible?` view
-    # helper.
-    def restricted_field?(indexing)
-      indexing.include?("admin_only") || indexing.include?("editor_only")
+    # True when the property declares `admin_only` or `editor_only` at its top
+    # level or in its indexing array, as the schema loader reads them.
+    # Restricted fields are never exposed through the Blacklight catalog (no
+    # index column, no facet, no free-text match); visibility is enforced on
+    # show pages by the `field_visible?` view helper.
+    def restricted_field?(prop)
+      indexing = Array(prop['indexing'])
+      %w[admin_only editor_only].any? { |flag| prop[flag] || indexing.include?(flag) }
     end
 
     # With the `separate_profile_views` feature, the profile adds a column only

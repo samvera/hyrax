@@ -368,6 +368,27 @@ RSpec.describe Hyrax::FlexibleCatalogConfigBuilder do
       end
     end
 
+    %w[admin_only editor_only].each do |restriction|
+      context "with a property flagged #{restriction} at its top level rather than in indexing" do
+        let(:shelf_mark) { { 'indexing' => %w[shelf_mark_sim shelf_mark_tesim stored_searchable facetable], 'view' => { 'html_dl' => true } } }
+        let(:qf) { config.search_fields['all_fields'].solr_parameters[:qf].split }
+
+        before { builder.apply(profile, with_properties('shelf_mark' => shelf_mark.merge(restriction => true))) }
+
+        it 'gives it no search results column' do
+          expect(config.index_fields).not_to include('shelf_mark_tesim')
+        end
+
+        it 'gives it no facet' do
+          expect(config.facet_fields).not_to include('shelf_mark_sim')
+        end
+
+        it 'leaves it out of keyword search' do
+          expect(qf).not_to include('shelf_mark_tesim')
+        end
+      end
+    end
+
     it "keeps the settings of a retired surrogate's target that a current property still uses" do
       config.add_index_field('resource_type_tesim', label: 'Resource Type', helper_method: :an_application_helper)
 

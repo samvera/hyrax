@@ -436,16 +436,32 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
   end
 
   describe '.restricted_field?' do
+    def restricted_field?(prop)
+      Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, prop)
+    end
+
     it 'is true when admin_only is in the indexing array' do
-      expect(Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, ['title_tesim', 'stored_searchable', 'admin_only'])).to be true
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable', 'admin_only'])).to be true
     end
 
     it 'is true when editor_only is in the indexing array' do
-      expect(Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, ['title_tesim', 'stored_searchable', 'editor_only'])).to be true
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable', 'editor_only'])).to be true
+    end
+
+    it 'is true when admin_only is set at the top level' do
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'], 'admin_only' => true)).to be true
+    end
+
+    it 'is true when editor_only is set at the top level' do
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'], 'editor_only' => true)).to be true
     end
 
     it 'is false when neither flag is present' do
-      expect(Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, ['title_tesim', 'stored_searchable'])).to be false
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'])).to be false
+    end
+
+    it 'is false when a top-level flag is false' do
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'], 'admin_only' => false)).to be false
     end
   end
 
