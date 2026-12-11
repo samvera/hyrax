@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 if Rails.version < '7'
   module Blacklight
     class RuntimeRegistry

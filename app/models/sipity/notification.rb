@@ -24,7 +24,6 @@ module Sipity
       enum notification_type: { NOTIFICATION_TYPE_EMAIL => NOTIFICATION_TYPE_EMAIL }
     end
 
-
     def self.valid_notification_types
       notification_types.keys
     end

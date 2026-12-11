@@ -3,6 +3,7 @@
 # @see ProxyDepositRequest.enum(:status)
 # @see ProxyDepositRequest.work_query_service_class for configuration (defaults to Hyrax::WorkQueryService)
 # @see Hyrax::WorkQueryService
+# rubocop:disable Metrics/ClassLength
 class ProxyDepositRequest < ActiveRecord::Base
   include ActionView::Helpers::UrlHelper
 
@@ -159,3 +160,4 @@ class ProxyDepositRequest < ActiveRecord::Base
     save!
   end
 end
+# rubocop:enable Metrics/ClassLength
