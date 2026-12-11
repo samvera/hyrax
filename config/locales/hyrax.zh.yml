@@ -1975,7 +1975,6 @@ zh:
         title: 用于帮助识别作品的名称。
     labels:
       collection:
-        size: 大小
         total_items: 总件数
       collection_type:
         allow_multiple_membership: 多会员

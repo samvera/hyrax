@@ -1971,7 +1971,6 @@ de:
         title: Ein Titel, um bei der Identifizierung einer Arbeit zu helfen.
     labels:
       collection:
-        size: Größe
         total_items: Arbeiten gesamt
       collection_type:
         allow_multiple_membership: MEHRFACHE MITGLIEDSCHAFT

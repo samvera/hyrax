@@ -1980,7 +1980,6 @@ es:
         title: Un nombre para ayudar a la identificación de un trabajo.
     labels:
       collection:
-        size: Tamaño
         total_items: Trabajos totales
       collection_type:
         allow_multiple_membership: MIEMBROS MÚLTIPLES

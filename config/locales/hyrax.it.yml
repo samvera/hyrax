@@ -1977,7 +1977,6 @@ it:
         title: Un nome per aiutare a identificare un lavoro.
     labels:
       collection:
-        size: Dimensione
         total_items: Totale opere
       collection_type:
         allow_multiple_membership: MULTIPLE MEMBERSHIP

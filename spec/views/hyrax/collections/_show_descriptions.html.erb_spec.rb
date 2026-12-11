@@ -159,13 +159,13 @@ RSpec.describe 'hyrax/collections/_show_descriptions.html.erb', type: :view do
     it "lists the presenter's terms with values" do
       render
 
-      expect(row_labels).to eq ['Total items', 'Size']
+      expect(row_labels).to eq ['Total items']
     end
 
     it "lists the summary rows, then the profile's properties in profile order with the profile's labels, when rendered with dynamic" do
       render partial: 'hyrax/collections/show_descriptions', locals: { dynamic: true }
 
-      expect(row_labels).to eq ['Total items', 'Size', 'Call number', 'Summary']
+      expect(row_labels).to eq ['Total items', 'Call number', 'Summary']
     end
   end
 end

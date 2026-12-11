@@ -1970,7 +1970,6 @@ pt-BR:
         title: Um nome para ajudar na identificação de uma obra.
     labels:
       collection:
-        size: Tamanho
         total_items: Total de obras
       collection_type:
         allow_multiple_membership: MEMBROS MÚLTIPLOS
