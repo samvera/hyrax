@@ -3,6 +3,43 @@
 require 'rails_helper'
 
 RSpec.describe Hyrax::AttributesHelper, type: :helper do
+  describe '#view_options_for a flexible work' do
+    let(:document) { SolrDocument.new('id' => 'w1', 'schema_version_ssi' => '1') }
+    let(:presenter) { double('WorkShowPresenter', model: double('Model', model_name: GenericWork.model_name), flexible?: true, solr_document: document) }
+    let(:definitions) do
+      { abstract: { 'html_dl' => true, 'collection_page' => false, 'display_label' => {}, 'admin_only' => false, 'editor_only' => false },
+        keyword: { 'collection_page' => false, 'display_label' => {}, 'admin_only' => false, 'editor_only' => false },
+        subject: { 'collection_page' => true, 'display_label' => {}, 'admin_only' => false, 'editor_only' => false } }
+        .transform_values(&:with_indifferent_access)
+    end
+
+    before { allow(Hyrax::Schema).to receive(:m3_schema_loader).and_return(instance_double(Hyrax::M3SchemaLoader, view_definitions_for: definitions)) }
+
+    it 'leaves out properties whose only view option is for collection pages' do
+      expect(helper.view_options_for(presenter).keys).to eq [:abstract]
+    end
+
+    context 'when a property sets only collection_page: false and search_results: true' do
+      before { definitions[:keyword][:search_results] = true }
+
+      context 'with the separate_profile_views feature off' do
+        before { allow(Flipflop).to receive(:separate_profile_views?).and_return(false) }
+
+        it 'shows the property, because search_results counts toward the work page' do
+          expect(helper.view_options_for(presenter).keys).to eq %i[abstract keyword]
+        end
+      end
+
+      context 'with the separate_profile_views feature on' do
+        before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+        it 'leaves the property out, because neither option counts toward the work page' do
+          expect(helper.view_options_for(presenter).keys).to eq [:abstract]
+        end
+      end
+    end
+  end
+
   describe '#conform_field' do
     it 'returns the field name when no render_term is set' do
       expect(helper.conform_field(:title, {})).to eq(:title)

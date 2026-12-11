@@ -8,6 +8,14 @@ module Hyrax
   #
   # @see config/metadata_profiles/m3_profile.yaml for an example configuration
   class M3SchemaLoader < Hyrax::SchemaLoader
+    # View option keys that on their own do not put a property on a work page,
+    # or in a collection page list that reads view options.
+    def self.view_keys_ignored_for_show_page
+      keys = %i[display_label admin_only editor_only]
+      keys += %i[search_results search_results_truncate] if Flipflop.separate_profile_views?
+      keys
+    end
+
     def view_definitions_for(schema:, version: 1, contexts: nil)
       definitions(schema, version, contexts).each_with_object({}) do |definition, hash|
         view_options = definition.view_options
@@ -15,7 +23,7 @@ module Hyrax
         # the view_options hash, and with separate profile views the
         # search_results options only decide the catalog's columns. If there
         # are no other view options, skip this field.
-        next if view_options.without(*view_keys_ignored_for_show_page).empty?
+        next if view_options.without(*self.class.view_keys_ignored_for_show_page).empty?
 
         hash[definition.name] = definition.view_options
       end
@@ -35,12 +43,6 @@ module Hyrax
     end
 
     private
-
-    def view_keys_ignored_for_show_page
-      keys = %i[display_label admin_only editor_only]
-      keys += %i[search_results search_results_truncate] if Flipflop.separate_profile_views?
-      keys
-    end
 
     ##
     # @param [#to_s] schema_name
