@@ -158,4 +158,35 @@ RSpec.describe Hyrax::EditPermissionsService do
       end
     end
   end
+
+  describe '#depositor_access' do
+    subject { work_permission_service.depositor_access(permissions: permissions) }
+
+    context 'when the depositor holds both view and edit grants' do
+      let(:permissions) do
+        [{ name: my_user.user_key, type: 'person', access: 'read' },
+         { name: my_user.user_key, type: 'person', access: 'edit' }]
+      end
+
+      it { is_expected.to eq 'edit' }
+    end
+
+    context 'when the depositor holds only a discover grant' do
+      let(:permissions) { [{ name: my_user.user_key, type: 'person', access: 'discover' }] }
+
+      it { is_expected.to eq 'discover' }
+    end
+
+    context 'when only a group named like the depositor holds a grant' do
+      let(:permissions) { [{ name: my_user.user_key, type: 'group', access: 'edit' }] }
+
+      it { is_expected.to be_nil }
+    end
+
+    context 'when the depositor holds no grant' do
+      let(:permissions) { [{ name: mgr1.user_key, type: 'person', access: 'edit' }] }
+
+      it { is_expected.to be_nil }
+    end
+  end
 end
