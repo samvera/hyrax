@@ -7,13 +7,22 @@ module Hyrax
     FAILURE = 'failure'
     SUCCESS = 'success'
 
-    enum :status,
-      {
+    if Rails.version >= '8'
+      enum :status,
+           {
+             FAILURE => FAILURE,
+             PENDING => PENDING,
+             PERFORMING => PERFORMING,
+             SUCCESS => SUCCESS
+           }
+    else
+      enum status: {
         FAILURE => FAILURE,
         PENDING => PENDING,
         PERFORMING => PERFORMING,
         SUCCESS => SUCCESS
       }
+    end
 
     self.table_name = 'curation_concerns_operations'
     acts_as_nested_set
