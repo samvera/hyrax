@@ -161,9 +161,11 @@ module Hyrax
 
         if searchable
           # The label field too, so a free-text search for a term's label
-          # finds the work. Without it only the opaque id matches.
+          # finds the work. Without it only the opaque id matches. The indexer
+          # writes labels only beside a literal index key, not one that a bare
+          # `stored_searchable` stands for.
           names = [name]
-          names << Hyrax::ControlledVocabularyFieldValues.label_key(name) if controlled_source
+          names << Hyrax::ControlledVocabularyFieldValues.label_key(name) if controlled_source && indexing.include?(name)
           append_query_fields!(names)
         end
 

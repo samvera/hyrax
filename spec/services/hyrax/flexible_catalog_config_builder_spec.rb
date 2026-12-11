@@ -389,6 +389,14 @@ RSpec.describe Hyrax::FlexibleCatalogConfigBuilder do
       end
     end
 
+    it 'leaves the label field out of keyword search for a controlled property whose text field comes only from stored_searchable' do
+      builder.apply(profile, with_properties('resource_type' => resource_type.merge('indexing' => %w[resource_type_sim stored_searchable facetable])))
+      qf = config.search_fields['all_fields'].solr_parameters[:qf].split
+
+      expect(qf).to include('resource_type_tesim')
+      expect(qf).not_to include('resource_type_label_tesim')
+    end
+
     it "keeps the settings of a retired surrogate's target that a current property still uses" do
       config.add_index_field('resource_type_tesim', label: 'Resource Type', helper_method: :an_application_helper)
 

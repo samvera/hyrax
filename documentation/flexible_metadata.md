@@ -121,7 +121,7 @@ resource_type:
     sources:
       - resource_types
   indexing:
-    - resource_type_tesim   # required for labels in rows and on show pages
+    - resource_type_tesim   # required for labels in rows, on show pages and in keyword search
     - resource_type_sim     # required for the label facet
     - facetable
 ```
