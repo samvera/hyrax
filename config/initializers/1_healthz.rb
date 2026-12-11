@@ -15,7 +15,7 @@ Rails.application.reloader.to_prepare do
 
   require 'hyrax/health_checks'
 
-  OkComputer::Registry.register 'solr', Hyrax::HealthChecks::SolrCheck.new
+  OkComputer::Registry.register 'solr', Hyrax::HealthChecks::SolrCheck.new(timeout: 2)
   OkComputer::Registry.register 'migrations', OkComputer::ActiveRecordMigrationsCheck.new
 
   # check cache

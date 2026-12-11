@@ -3,12 +3,14 @@
 module Hyrax
   module HealthChecks
     class SolrCheck < OkComputer::Check
-      def initialize(service: Hyrax::SolrService)
+      # @param timeout [Integer, nil] seconds before the ping fails; `nil` waits as long as the service's connection
+      def initialize(service: Hyrax::SolrService, timeout: nil)
         @service = service
+        @timeout = timeout
       end
 
       def check
-        return if @service.ping
+        return if @timeout ? @service.ping(timeout: @timeout) : @service.ping
 
         mark_message 'Solr connection failed'
         mark_failure
