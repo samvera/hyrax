@@ -296,6 +296,46 @@ RSpec.describe Hyrax::M3SchemaLoader do
       end
     end
 
+    context 'when a property declares view options for search results' do
+      def view_definitions_with(view)
+        modified_profile = profile.deep_dup
+        modified_profile['properties']['abstract']['view'] = view
+        allow(Hyrax::FlexibleSchema).to receive(:find_by).and_return(Hyrax::FlexibleSchema.create(profile: modified_profile))
+        schema_loader.view_definitions_for(schema: GenericWork.to_s)
+      end
+
+      it 'keeps a property that is only hidden from search results without separate profile views' do
+        expect(view_definitions_with('search_results' => false)).to have_key(:abstract)
+      end
+    end
+
+    context 'when a property declares view options for search results with separate profile views' do
+      before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+      def view_definitions_with(view)
+        modified_profile = profile.deep_dup
+        modified_profile['properties']['abstract']['view'] = view
+        allow(Hyrax::FlexibleSchema).to receive(:find_by).and_return(Hyrax::FlexibleSchema.create(profile: modified_profile))
+        schema_loader.view_definitions_for(schema: GenericWork.to_s)
+      end
+
+      it 'leaves out a property that only opts in to search results' do
+        expect(view_definitions_with('search_results' => true)).not_to have_key(:abstract)
+      end
+
+      it 'leaves out a property that is only hidden from search results' do
+        expect(view_definitions_with('search_results' => false)).not_to have_key(:abstract)
+      end
+
+      it 'leaves out a property that only sets its search results truncation' do
+        expect(view_definitions_with('search_results_truncate' => 50)).not_to have_key(:abstract)
+      end
+
+      it 'keeps a property with show page options that is hidden from search results' do
+        expect(view_definitions_with('html_dl' => true, 'search_results' => false)).to have_key(:abstract)
+      end
+    end
+
     context 'with context filtering' do
       let(:profile_with_context) do
         modified_profile = profile.dup

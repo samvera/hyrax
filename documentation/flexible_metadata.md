@@ -65,9 +65,13 @@ Visibility for restricted fields is enforced on show pages by the `field_visible
 Beyond the role flags, a property's `view:` block controls show-page and catalog visibility independently:
 
 - **Show page is opt-in via `view:`.** A property renders on the show page only when it declares a meaningful `view:` block (e.g. `html_dl: true`); a property with no `view:` block is not enrolled in show-page rendering at all (the `display_label` / `admin_only` / `editor_only` keys alone don't count). Within a rendered field, `view: { show_page: false }` hides it from the show page for everyone (the value is still stored and indexed).
-- **`view: { search_results: false }`** drops the property's column from catalog search results, while leaving it on the show page. It suppresses only the search-results column — the property can still be **facetable** (declare `facetable` in `indexing:`).
+- **Search-results columns** are shown for every stored-searchable property unless it sets **`view: { search_results: false }`**, which drops the column while leaving the property on the show page. A property without a column still stays in keyword search and can still be **facetable** (declare `facetable` in `indexing:`). A column the application's `CatalogController` declares itself takes the profile's label and rendering; `search_results: false` leaves it as the `CatalogController` declares it, and the column still shows.
 
-These combine with the role flags: `admin_only` / `editor_only` remove a property from the catalog entirely (column *and* facet) at registration time, whereas `search_results: false` removes only the column.
+These combine with the role flags: `admin_only` / `editor_only` remove a property from the catalog entirely (column, facet *and* keyword search) at registration time, whereas `search_results: false` removes only the column.
+
+#### Separate profile views
+
+The `separate_profile_views` feature, off by default, makes search-results columns opt-in the way the show page is: the profile adds a column for a stored-searchable property only when it declares view options, and `view: { search_results: true }` on its own is enough. A column the application's `CatalogController` declares still shows, with the profile's label and rendering. The search-results options `search_results` and `search_results_truncate` also stop counting toward the show page, so `view: { search_results: true }` gives a property a column without showing it on the show page, and `view: { search_results: false }` on its own keeps it off the show page and adds no column. An admin turns it on under Features, and it takes effect on the next page load, so give the profile's properties the `view:` options they need before turning it on.
 
 ### Declaring the flags
 
@@ -117,7 +121,7 @@ resource_type:
     sources:
       - resource_types
   indexing:
-    - resource_type_tesim   # required for labels in rows and on show pages
+    - resource_type_tesim   # required for labels in rows, on show pages and in keyword search
     - resource_type_sim     # required for the label facet
     - facetable
 ```
