@@ -101,7 +101,7 @@ RSpec.describe 'hyrax/file_sets/_metadata.html.erb', type: :view do
       allow(Hyrax.config).to receive(:flexible?).and_return(true)
       allow(presenter).to receive(:flexible?).and_return(true)
       allow(view).to receive(:compound_schema_for).and_return(compound_schema)
-      allow(view).to receive(:current_user).and_return(double(admin?: false))
+      allow(view).to receive(:current_ability).and_return(instance_double(Ability, admin?: false))
       # The compound declares admin_only, so field_visible? should gate it out for
       # a non-admin - the same gate scalars get. Regression test: before the
       # single-pass refactor, inline compounds were rendered from a separate loop

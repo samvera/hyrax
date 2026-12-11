@@ -49,7 +49,7 @@ See the official [Flexible Metadata Documentation](https://samvera.atlassian.net
 
 A property declaration can mark a field as restricted so it is hidden from public visitors. Two flags are supported, each enforcing an independent restriction:
 
-- **`admin_only`** — the field renders on show pages only when the current user has the admin role.
+- **`admin_only`** — the field renders on show pages only when the current user is an admin by `Hyrax::Ability#admin?`, which by default means membership in the admin group.
 - **`editor_only`** — the field renders on show pages only when the current user has CanCan `:edit` ability on the record being viewed. Admins satisfy this by virtue of edit permission on everything, so an `editor_only` field is visible to admins as well as to per-record editors.
 
 Each flag is an independent restrictor. When both are set on the same field, both must pass: the field renders only for users who are admin *and* an editor of the record.
@@ -59,6 +59,10 @@ Each flag is an independent restrictor. When both are set on the same field, bot
 Restricted fields (declared with either `admin_only` or `editor_only`) are **not exposed through the Blacklight catalog at all** — no search-results column, no facet, and not added to free-text search. Hiding occurs at field registration time, not at render time, so a restricted field's data does not appear in catalog responses for any user.
 
 Visibility for restricted fields is enforced on show pages by the `field_visible?` view helper.
+
+### Work JSON
+
+A work's JSON (`/concern/<type>/:id.json`) leaves out the fields that `admin_only` and `editor_only` hide from the current user, by the same rule as the show page. A work keeps the attributes of the profile version it was saved under, so a field is left out when either that version or the current one restricts it. The JSON reads a nested `view: { admin_only: true }` as a restriction too. With flexible metadata on, the show page reads only the top-level and `indexing` flags, so there the JSON can be stricter than the page.
 
 ### `view:`-driven visibility (show page and catalog separately)
 

@@ -114,7 +114,7 @@ module Hyrax
     #   * `position: featured` — the field is rendered prominently near the top
     #     of the show page by the `featured_attributes` partial instead, so it is
     #     omitted from the attribute list to avoid duplicating it.
-    #   * `admin_only: true` — only visible to admins.
+    #   * `admin_only: true` — only visible to users the ability reports as admins.
     #   * `editor_only: true` — only visible to users the presenter reports as editors.
     # Setting both `admin_only` and `editor_only` is effectively equivalent to
     # `admin_only` alone: admins are editors of every record, so they pass both
@@ -122,9 +122,42 @@ module Hyrax
     def field_visible?(view_options, presenter)
       return false if view_options[:show_page] == false
       return false if view_options[:position].to_s == 'featured'
-      return false if view_options[:admin_only] && !current_user&.admin?
-      return false if view_options[:editor_only] && !presenter.try(:editor?)
-      true
+      !hidden_by_role_flags?(view_options) { presenter.try(:editor?) }
+    end
+
+    # The block says whether the user can edit the record; it runs only for an
+    # `editor_only` field.
+    def hidden_by_role_flags?(view_options)
+      return true if view_options[:admin_only] && !current_ability.try(:admin?)
+      return true if view_options[:editor_only] && !yield
+      false
+    end
+
+    # The attributes of a resource that `admin_only` and `editor_only` hide from
+    # the current user, by the rule {#field_visible?} applies on the show page.
+    # A flexible resource keeps the attributes of the profile version it was
+    # saved under, so the flags of that version and of the current one apply.
+    #
+    # @param [Hyrax::Resource] resource
+    # @return [Array<Symbol>]
+    def attributes_hidden_from_viewer(resource)
+      schemas_with_role_flags(resource).flat_map do |schema|
+        Hyrax::Schema.simple_schema_loader.view_definitions_for(schema:)
+                     .select { |_name, options| hidden_by_role_flags?(options) { can?(:edit, resource) } }.keys
+      end.map(&:to_sym).uniq
+    end
+
+    private
+
+    def schemas_with_role_flags(resource)
+      return [resource.class.schema] unless resource.flexible?
+
+      own = resource.singleton_class.schema
+      current_version = Hyrax::FlexibleSchema.current_schema_id.to_s
+      return [own] if resource.schema_version.to_s == current_version
+
+      current = resource.class.new(schema_version: current_version, contexts: resource.contexts)
+      [own, current.singleton_class.schema]
     end
   end
 end
