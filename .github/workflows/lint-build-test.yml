@@ -168,7 +168,7 @@ jobs:
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*'
           -e HYRAX_GEM_VERSION=${{ matrix.rails_gem_version }}
           web rspec_booster --job ${{ matrix.ci_node_index }}/${{ matrix.ci_node_total }}
-      - name: Show Bundle and rename spec reports
+      - name: Rename spec reports
         if: always()
         env:
           CI_TEST_APP: ${{ matrix.ci_test_app }}
@@ -176,10 +176,6 @@ jobs:
           CI_NODE_INDEX: ${{ matrix.ci_node_index }}
           RAILS_GEM_VERSION: ${{ matrix.rails_gem_version }}
         run: >-
-          echo "Hyrax engine bundle:" ;
-          cat ../hyrax-engine/tmp/bundle-engine.log ;
-          echo -e "\nHyrax webapp bundle:" ;
-          cat ../hyrax-webapp/tmp/bundle-webapp.log ;
           mv rspec.xml rspec-${CI_TEST_APP}-${RAILS_GEM_VERSION}-${CI_NODE_INDEX}.xml
       - name: Archive spec reports
         uses: actions/upload-artifact@v7
