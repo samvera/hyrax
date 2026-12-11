@@ -166,7 +166,7 @@ jobs:
           docker compose -f docker-compose-${{ matrix.ci_test_app }}.yml run -T --quiet-pull --pull missing
           --use-aliases --entrypoint ci-entrypoint.sh -w /app/samvera/hyrax-engine
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*'
-          -e HYRAX_GEM_VERSION=${{ matrix.rails_gem_version }}
+          -e RAILS_GEM_VERSION=${{ matrix.rails_gem_version }}
           web rspec_booster --job ${{ matrix.ci_node_index }}/${{ matrix.ci_node_total }}
       - name: Rename spec reports
         if: always()
