@@ -59,6 +59,10 @@ module Hyrax::Controller
 
   private
 
+  def render_bookmarks_control?
+    false
+  end
+
   ##
   # @api public
   #
