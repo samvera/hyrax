@@ -19,6 +19,10 @@ module ControllerLevelHelpers
     def blacklight_configuration_context
       @blacklight_configuration_context ||= Blacklight::Configuration::Context.new(controller)
     end
+
+    def render_bookmarks_control?
+      false
+    end
   end
 
   def initialize_controller_helpers(helper)

@@ -14,7 +14,7 @@ module Hyrax::Controller
 
     # Adds Hydra behaviors into the application controller
     include Hydra::Controller::ControllerBehavior
-    helper_method :create_work_presenter
+    helper_method :create_work_presenter, :render_bookmarks_control?
     before_action :set_locale
     before_action :check_read_only, except: [:show, :index]
 
@@ -60,7 +60,7 @@ module Hyrax::Controller
   private
 
   def render_bookmarks_control?
-    false
+    Flipflop.bookmarks? && super
   end
 
   ##

@@ -57,11 +57,25 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
       context "with the gallery view" do
         render_views
 
-        it "leaves the bookmark control off each work, as the catalog's gallery does" do
-          get :show, params: { id: collection, view: 'gallery' }
+        context "when bookmarks are off" do
+          before { allow(Flipflop).to receive(:bookmarks?).and_return(false) }
 
-          expect(response.body).to include('documents-gallery')
-          expect(response.body).not_to include('bookmark-toggle')
+          it "leaves the bookmark control off each work" do
+            get :show, params: { id: collection, view: 'gallery' }
+
+            expect(response.body).to include('documents-gallery')
+            expect(response.body).not_to include('bookmark-toggle')
+          end
+        end
+
+        context "when bookmarks are on" do
+          before { allow(Flipflop).to receive(:bookmarks?).and_return(true) }
+
+          it "puts a bookmark control on each work" do
+            get :show, params: { id: collection, view: 'gallery' }
+
+            expect(response.body).to include('bookmark-toggle')
+          end
         end
       end
 
