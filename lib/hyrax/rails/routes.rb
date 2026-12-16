@@ -61,11 +61,11 @@ module ActionDispatch::Routing
       if target.include?('/')
         the_namespace = target[0..target.index('/') - 1]
         new_target = target[target.index('/') + 1..-1]
-        namespace the_namespace, ROUTE_OPTIONS.fetch(the_namespace, {}) do
+        namespace the_namespace, **ROUTE_OPTIONS.fetch(the_namespace, {}) do
           namespaced_resources(new_target, opts, &block)
         end
       else
-        resources target, opts do
+        resources target, **opts do
           yield if block_given?
         end
       end
