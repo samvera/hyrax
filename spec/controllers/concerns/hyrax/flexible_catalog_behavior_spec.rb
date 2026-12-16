@@ -219,9 +219,9 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
         expect(blacklight_config.index_fields).not_to have_key('internal_note_tesim')
       end
 
-      it 'does not add the property to the all_fields qf list' do
+      it 'keeps the property in the all_fields qf list' do
         qf = blacklight_config.search_fields['all_fields'].solr_parameters[:qf]
-        expect(qf).not_to include('internal_note_tesim')
+        expect(qf.split).to include('internal_note_tesim')
       end
 
       it 'still registers the facet field when indexing includes facetable' do
@@ -327,6 +327,8 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
   end
 
   describe '.catalog_indexable?' do
+    before { allow(Flipflop).to receive(:separate_profile_views?).and_return(false) }
+
     it 'returns false when view.search_results is false' do
       result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, { 'search_results' => false })
       expect(result).to be false
@@ -345,6 +347,25 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
     it 'returns true when view options are nil' do
       result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, nil)
       expect(result).to be true
+    end
+
+    context 'with separate profile views' do
+      before { allow(Flipflop).to receive(:separate_profile_views?).and_return(true) }
+
+      it 'returns false when view options are nil' do
+        result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, nil)
+        expect(result).to be false
+      end
+
+      it 'returns false when view options are empty' do
+        result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, {})
+        expect(result).to be false
+      end
+
+      it 'returns true when view.search_results is true' do
+        result = Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:catalog_indexable?, { 'search_results' => true })
+        expect(result).to be true
+      end
     end
   end
 
@@ -415,16 +436,32 @@ RSpec.describe Hyrax::FlexibleCatalogBehavior, type: :controller do
   end
 
   describe '.restricted_field?' do
+    def restricted_field?(prop)
+      Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, prop)
+    end
+
     it 'is true when admin_only is in the indexing array' do
-      expect(Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, ['title_tesim', 'stored_searchable', 'admin_only'])).to be true
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable', 'admin_only'])).to be true
     end
 
     it 'is true when editor_only is in the indexing array' do
-      expect(Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, ['title_tesim', 'stored_searchable', 'editor_only'])).to be true
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable', 'editor_only'])).to be true
+    end
+
+    it 'is true when admin_only is set at the top level' do
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'], 'admin_only' => true)).to be true
+    end
+
+    it 'is true when editor_only is set at the top level' do
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'], 'editor_only' => true)).to be true
     end
 
     it 'is false when neither flag is present' do
-      expect(Hyrax::FlexibleCatalogConfigBuilder.new(controller.class.blacklight_config).send(:restricted_field?, ['title_tesim', 'stored_searchable'])).to be false
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'])).to be false
+    end
+
+    it 'is false when a top-level flag is false' do
+      expect(restricted_field?('indexing' => ['title_tesim', 'stored_searchable'], 'admin_only' => false)).to be false
     end
   end
 
