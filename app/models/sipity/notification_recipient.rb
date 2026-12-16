@@ -7,11 +7,19 @@ module Sipity
     belongs_to :notification, class_name: 'Sipity::Notification'
     belongs_to :role, class_name: 'Sipity::Role'
 
-    enum :recipient_strategy,
-      {
+    if Rails.version >= '8'
+      enum :recipient_strategy,
+           {
+             'to' => 'to',
+             'cc' => 'cc',
+             'bcc' => 'bcc'
+           }
+    else
+      enum recipient_strategy: {
         'to' => 'to',
         'cc' => 'cc',
         'bcc' => 'bcc'
       }
+    end
   end
 end

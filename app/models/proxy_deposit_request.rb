@@ -3,6 +3,7 @@
 # @see ProxyDepositRequest.enum(:status)
 # @see ProxyDepositRequest.work_query_service_class for configuration (defaults to Hyrax::WorkQueryService)
 # @see Hyrax::WorkQueryService
+# rubocop:disable Metrics/ClassLength
 class ProxyDepositRequest < ActiveRecord::Base
   include ActionView::Helpers::UrlHelper
 
@@ -118,13 +119,22 @@ class ProxyDepositRequest < ActiveRecord::Base
   CANCELED = 'canceled'
   REJECTED = 'rejected'
 
-  enum :status,
-    {
+  if Rails.version >= '8'
+    enum :status,
+         {
+           ACCEPTED => ACCEPTED,
+           CANCELED => CANCELED,
+           PENDING => PENDING,
+           REJECTED => REJECTED
+         }
+  else
+    enum status: {
       ACCEPTED => ACCEPTED,
       CANCELED => CANCELED,
       PENDING => PENDING,
       REJECTED => REJECTED
     }
+  end
 
   # @param [TrueClass,FalseClass] reset (false)  if true, reset the access controls. This revokes edit access from the depositor
   def transfer!(reset = false)
@@ -150,3 +160,4 @@ class ProxyDepositRequest < ActiveRecord::Base
     save!
   end
 end
+# rubocop:enable Metrics/ClassLength
