@@ -76,10 +76,10 @@ RSpec.describe Hyrax::Statistics::Works::Count do
       expect(described_class.by_permission(start_date: Time.utc(2026, 3, 1))).to eq(total: 26, public: 12, registered: 11, private: 3)
     end
 
-    it "loads no works" do
+    it "makes one Solr request and loads no works" do
+      expect(Hyrax::SolrService).to receive(:query_result).once.and_call_original
       expect(Hyrax.query_service).not_to receive(:find_many_by_ids)
 
-      described_class.by_permission
       described_class.by_permission(start_date: Time.utc(2026, 3, 1))
     end
   end

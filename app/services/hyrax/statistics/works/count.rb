@@ -31,22 +31,31 @@ module Hyrax
         # @option [Number] :registered Total number of files that have registered (logged in) permissions
         # @option [Number] :private Total number of files that have private permissions
         def by_permission
-          works_count = {}
-          works_count[:total] = count_works
-          works_count[:public] = count_works(access_level: 'public')
-          works_count[:registered] = count_works(access_level: 'registered')
-          works_count[:private] = works_count[:total] - (works_count[:registered] + works_count[:public])
-          works_count
+          total, public_count, registered_count = count_works
+          { total: total,
+            public: public_count,
+            registered: registered_count,
+            private: total - (registered_count + public_count) }
         end
 
         private
 
-        def query_service
-          @query_service ||= Hyrax::Statistics::ValkyrieQueryService.new
+        # @return [Array<Integer>] the number of works, and how many are public and registered
+        def count_works
+          readable_by = ['public', 'registered'].map { |group| "#{Hydra.config.permissions.read.group}:#{group}" }
+          result = Hyrax::SolrService.query_result(works_query, rows: 0, facet: true, 'facet.query': readable_by)
+          [result['response']['numFound'], *result['facet_counts']['facet_queries'].values_at(*readable_by)]
         end
 
-        def count_works(access_level: nil)
-          query_service.count_works(start_datetime: start_date, end_datetime: end_date, access_level: access_level)
+        def works_query
+          models = Hyrax::ModelRegistry.work_rdf_representations.map { |model| "\"#{model}\"" }.join(' OR ')
+          query = "has_model_ssim:(#{models})"
+          query += " AND #{query_service.build_date_query(start_date, end_date)}" if start_date.present?
+          query
+        end
+
+        def query_service
+          @query_service ||= Hyrax::Statistics::ValkyrieQueryService.new
         end
       end
     end
