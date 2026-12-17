@@ -403,9 +403,8 @@ RSpec.configure do |config|
   config.before(:example, :clean_repo) do
     Hyrax.config.disable_wings ? Hyrax.persister.wipe! : clean_active_fedora_repository
     Hyrax::RedisEventStore.instance.then(&:flushdb)
-    # Not needed to clean the Solr core used by ActiveFedora since
-    # clean_active_fedora_repository will wipe that core
-    Hyrax::SolrService.wipe! if Hyrax.config.query_index_from_valkyrie
+    # clean_active_fedora_repository skips Solr when nothing was saved to Fedora
+    Hyrax::SolrService.wipe!
   end
 
   config.after(:example, :index_adapter) do |example|
