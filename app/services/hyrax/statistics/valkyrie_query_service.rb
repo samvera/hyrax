@@ -24,9 +24,12 @@ module Hyrax
         find_by_date_created(start_datetime, end_datetime) & where_public.to_a
       end
 
-      # @see Hyrax::Statistics::QueryService#count_works
+      # @param [DateTime] start_datetime counts works created at any time when blank
+      # @param [DateTime] end_datetime
+      # @param [String] access_level counts only works readable by this group, e.g. 'public'
+      # @return [Integer]
       def count_works(start_datetime: nil, end_datetime: nil, access_level: nil)
-        return super unless non_wings_valkyire?
+        return count_works_in_relation(start_datetime, end_datetime, access_level) unless non_wings_valkyire?
 
         models = relation.allowable_types.map { |model| "\"#{model}\"" }.join(' OR ')
         clauses = ["has_model_ssim:(#{models})"]
@@ -41,6 +44,12 @@ module Hyrax
       end
 
       private
+
+      def count_works_in_relation(start_datetime, end_datetime, access_level)
+        works = start_datetime.blank? ? relation : find_by_date_created(start_datetime, end_datetime)
+        works = works.merge(where_access_is(access_level)) if access_level
+        works.count
+      end
 
       def where_access_is(access_level)
         # returns all works where the access level is public

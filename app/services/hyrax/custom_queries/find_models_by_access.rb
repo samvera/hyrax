@@ -29,7 +29,8 @@ module Hyrax
       def find_models_by_access(mode:, models: nil, agent:, group: nil)
         query = "#{Hydra.config.permissions[mode.to_sym][(group ? 'group' : 'individual').to_sym]}:#{agent}"
         query += " AND has_model_ssim: (#{models.map { |m| "\"#{m}\"" }.join(' OR ')})" unless models.empty?
-        ids = Hyrax::SolrService.query_result(query, fl: 'id')['response']['docs'].map { |doc| doc['id'] }
+        ids = []
+        Hyrax::SolrService.query_in_batches(query, fl: 'id', sort: 'id asc') { |hit| ids << hit.id }
         Hyrax.query_service.find_many_by_ids(ids: ids)
       end
     end
