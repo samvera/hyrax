@@ -53,7 +53,7 @@ module Hyrax
                                    'Use `Hyrax.config.solr_select_path` instead'
       end
 
-      delegate :add, :commit, :count, :delete, :get, :instance, :ping, :post,
+      delegate :add, :commit, :count, :count_by_date, :delete, :get, :instance, :ping, :post,
                :query, :query_result, :query_in_batches, :delete_by_query, :search_by_id, :wipe!, to: :new
     end
 
@@ -191,6 +191,36 @@ module Hyrax
       query_result(query, **args)['response']['numFound'].to_i
     end
 
+    ##
+    # Counts matching documents in each interval between two times, with one request.
+    #
+    # @example works created each day
+    #   Hyrax::SolrService.count_by_date('has_model_ssim:Monograph', from: 1.week.ago, to: Time.zone.now)
+    #
+    # @param query [String]
+    # @param from [Time] inclusive
+    # @param to [Time] exclusive
+    # @param every [ActiveSupport::Duration] the length of each interval
+    # @param field [String] the date field to count by
+    # @return [Hash{ActiveSupport::TimeWithZone => Integer}] counts by the start of each interval, zeros included
+    def count_by_date(query, from:, to:, every: 1.day, field: 'system_create_dtsi')
+      first, last = [from, to].map { |time| time.utc.xmlschema }
+      result = query_result(query,
+                            fq: "#{field}:[#{first} TO #{last}}",
+                            rows: 0,
+                            facet: true,
+                            'facet.mincount': 0,
+                            'facet.range': field,
+                            'facet.range.start': first,
+                            'facet.range.end': last,
+                            'facet.range.hardend': true,
+                            'facet.range.gap': solr_date_gap(every),
+                            # Solr steps through days in this zone, so they follow its daylight saving changes.
+                            TZ: from.respond_to?(:time_zone) ? from.time_zone.tzinfo.name : 'UTC')
+      counts = result.dig('facet_counts', 'facet_ranges', field, 'counts')
+      counts.each_slice(2).to_h { |start, count| [Time.zone.parse(start), count] }
+    end
+
     # Wraps ActiveFedora::Base#search_by_id(id, opts)
     # @return [Array<SolrHit>] the response docs wrapped in SolrHit objects
     def search_by_id(id, **opts)
@@ -219,6 +249,11 @@ module Hyrax
     # functioning `rsolr` connection.
     def valkyrie_index
       Hyrax.index_adapter
+    end
+
+    # Solr date math has no unit for weeks
+    def solr_date_gap(duration)
+      duration.parts.map { |unit, amount| unit == :weeks ? "+#{amount * 7}DAYS" : "+#{amount}#{unit.upcase}" }.join
     end
 
     def rows_warning

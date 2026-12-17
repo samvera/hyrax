@@ -2,12 +2,15 @@
 module Hyrax
   module Statistics
     module Collections
-      class OverTime < Statistics::OverTime
+      class OverTime < Statistics::SolrOverTime
+        def points
+          super.drop(1)
+        end
+
         private
 
-        def relation
-          AbstractTypeRelation
-            .new(allowable_types: Hyrax::ModelRegistry.collection_classes)
+        def models
+          Hyrax::ModelRegistry.collection_rdf_representations
         end
       end
     end
