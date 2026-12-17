@@ -31,12 +31,10 @@ module Hyrax
         # @option [Number] :registered Total number of files that have registered (logged in) permissions
         # @option [Number] :private Total number of files that have private permissions
         def by_permission
-          return by_date_and_permission if start_date
-
           works_count = {}
-          works_count[:total] = query_service.count
-          works_count[:public] = query_service.where_public.count
-          works_count[:registered] = query_service.where_registered.count
+          works_count[:total] = count_works
+          works_count[:public] = count_works(access_level: 'public')
+          works_count[:registered] = count_works(access_level: 'registered')
           works_count[:private] = works_count[:total] - (works_count[:registered] + works_count[:public])
           works_count
         end
@@ -47,13 +45,8 @@ module Hyrax
           @query_service ||= Hyrax::Statistics::ValkyrieQueryService.new
         end
 
-        def by_date_and_permission
-          works_count = {}
-          works_count[:total] = query_service.find_by_date_created(start_date, end_date).count
-          works_count[:public] = query_service.find_public_in_date_range(start_date, end_date).count
-          works_count[:registered] = query_service.find_registered_in_date_range(start_date, end_date).count
-          works_count[:private] = works_count[:total] - (works_count[:registered] + works_count[:public])
-          works_count
+        def count_works(access_level: nil)
+          query_service.count_works(start_datetime: start_date, end_datetime: end_date, access_level: access_level)
         end
       end
     end

@@ -24,6 +24,16 @@ module Hyrax
         find_by_date_created(start_datetime, end_datetime).merge(where_public)
       end
 
+      # @param [DateTime] start_datetime counts works created at any time when blank
+      # @param [DateTime] end_datetime
+      # @param [String] access_level counts only works readable by this group, e.g. 'public'
+      # @return [Integer]
+      def count_works(start_datetime: nil, end_datetime: nil, access_level: nil)
+        works = start_datetime.blank? ? relation : find_by_date_created(start_datetime, end_datetime)
+        works = works.merge(where_access_is(access_level)) if access_level
+        works.count
+      end
+
       def where_public
         where_access_is 'public'
       end

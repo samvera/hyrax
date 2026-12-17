@@ -24,6 +24,17 @@ module Hyrax
         find_by_date_created(start_datetime, end_datetime) & where_public.to_a
       end
 
+      # @see Hyrax::Statistics::QueryService#count_works
+      def count_works(start_datetime: nil, end_datetime: nil, access_level: nil)
+        return super unless non_wings_valkyire?
+
+        models = relation.allowable_types.map { |model| "\"#{model}\"" }.join(' OR ')
+        clauses = ["has_model_ssim:(#{models})"]
+        clauses << build_date_query(start_datetime, end_datetime) if start_datetime.present?
+        clauses << "#{Hydra.config.permissions.read.group}:#{access_level}" if access_level
+        Hyrax::SolrService.count(clauses.join(' AND '))
+      end
+
       def relation
         return super unless non_wings_valkyire?
         Hyrax::ValkyrieWorkRelation.new
