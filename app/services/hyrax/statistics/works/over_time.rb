@@ -2,21 +2,15 @@
 module Hyrax
   module Statistics
     module Works
-      class OverTime < Statistics::OverTime
+      class OverTime < Statistics::SolrOverTime
         def points
-          Enumerator.new(size) do |y|
-            x = @x_min
-            while x <= @x_max
-              y.yield [@x_output.call(x), point(@x_min, x)]
-              x += @delta_x.days
-            end
-          end
+          super[0...-1]
         end
 
         private
 
-        def relation
-          Hyrax.config.disable_wings ? Hyrax::ValkyrieWorkRelation.new : Hyrax::WorkRelation.new
+        def models
+          Hyrax::ModelRegistry.work_rdf_representations
         end
       end
     end
