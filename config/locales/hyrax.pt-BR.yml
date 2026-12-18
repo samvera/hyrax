@@ -1449,6 +1449,14 @@ pt-BR:
         warnings:
           config_disabled: "o perfil m3 declara uma propriedade `redirects`, mas Hyrax.config.redirects_enabled? é false; a propriedade será ignorada"
           flipflop_disabled: "o perfil m3 declara uma propriedade `redirects`, mas o sinalizador de recurso :redirects está desativado; a propriedade será ignorada"
+      context_class_validator:
+        warnings:
+          never_in_context: "a propriedade `%{property}` do perfil m3 é limitada a um contexto, mas está disponível em %{classes}; um contexto é definido em um conjunto administrativo para suas obras, portanto as páginas de coleções e de conjuntos administrativos ignoram esta propriedade, e os conjuntos de arquivos nunca recebem um contexto."
+      property_alias_validator:
+        warnings:
+          different_index_keys: "a propriedade `%{property}` do perfil m3 tem o nome `%{name}`, mas é indexada em %{keys}, e não nas chaves Solr de `%{name}`; as páginas de exibição leem `%{name}` das chaves dessa outra propriedade, portanto os valores armazenados aqui podem não ser exibidos."
+          different_multiplicity: "a propriedade `%{property}` do perfil m3 tem o nome `%{name}`, mas difere de `%{name}` quanto a conter ou não vários valores; as páginas de exibição leem `%{name}` da mesma forma para ambas."
+          missing_primary: "a propriedade `%{property}` do perfil m3 tem o nome `%{name}`, mas o perfil não tem nenhuma propriedade com a chave `%{name}` para ela substituir."
       sort_properties_validator:
         warnings:
           message: "%{property} deve ser definido em %{classes} para oferecer suporte à ordenação por essa propriedade, a menos que você tenha indexado %{property}_ssi em algum outro campo."
