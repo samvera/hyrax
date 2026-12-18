@@ -538,6 +538,11 @@ RSpec.describe Hyrax::FileSetPresenter do
 
       context "is created when parent work is active" do
         its(:parent) { is_expected.not_to be_nil }
+
+        it "does not check who may view a suppressed work" do
+          expect(Hyrax::SuppressedWorkAccess).not_to receive(:viewable_by?)
+          presenter.parent
+        end
       end
     end
 
@@ -567,6 +572,25 @@ RSpec.describe Hyrax::FileSetPresenter do
         it "raises an error" do
           expect { presenter.parent }.to raise_error(Hyrax::WorkflowAuthorizationException)
         end
+      end
+
+      context "when the user deposited the parent work" do
+        let!(:parent) do
+          FactoryBot.valkyrie_create(:hyrax_work, :public, state: inactive, depositor: user.user_key, member_ids: [file_set.id])
+        end
+
+        its(:parent) { is_expected.not_to be_nil }
+      end
+
+      context "when the user can take a workflow action on the parent work" do
+        before do
+          allow(Hyrax::Workflow::PermissionQuery)
+            .to receive(:scope_permitted_workflow_actions_available_for_current_state)
+            .with(user: user, entity: having_attributes(id: parent.id.to_s))
+            .and_return([instance_double(Sipity::WorkflowAction)])
+        end
+
+        its(:parent) { is_expected.not_to be_nil }
       end
     end
   end
