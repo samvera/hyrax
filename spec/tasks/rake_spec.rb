@@ -94,6 +94,19 @@ RSpec.describe "Rake tasks" do
     end
   end
 
+  describe 'hyrax:workflow:rewrite_entity_global_ids' do
+    before do
+      load_rake_environment [File.expand_path('../../../lib/tasks/workflow.rake', __FILE__)]
+      allow(Sipity::Entity).to receive(:rewrite_legacy_global_ids)
+        .and_return(rewritten: 2, skipped: ['gid://internal/GenericWork/dup1'])
+    end
+
+    it 'reports the rewritten and skipped entities' do
+      expect(run_task('hyrax:workflow:rewrite_entity_global_ids'))
+        .to match(%r{Rewrote 2 .*gid://internal/GenericWork/dup1}m)
+    end
+  end
+
   describe 'hyrax:collections', :clean_repo do
     describe ':update_collection_type_global_ids' do
       before do
