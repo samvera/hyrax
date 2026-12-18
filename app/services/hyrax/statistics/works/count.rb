@@ -9,7 +9,7 @@ module Hyrax
         # Retrieves the count of works in the system filtered by the start_date and end_date if present
         #
         # @param [Time] start_date Filters the statistics returned by the class to after this date. nil means no filter
-        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means today
+        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means no end date
         # @return [Hash] A hash with the total files by permission for the system
         # @see #by_permission
         def self.by_permission(start_date: nil, end_date: nil)
@@ -17,7 +17,7 @@ module Hyrax
         end
 
         # @param [Time] start_date Filters the statistics returned by the class to after this date. nil means no filter
-        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means today
+        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means no end date
         def initialize(start_date = nil, end_date = nil)
           @start_date = start_date
           @end_date = end_date
