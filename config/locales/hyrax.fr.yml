@@ -591,6 +591,7 @@ fr:
         zotero: Zotero
       currently_shared:
         currently_sharing: Actuellement partagé avec
+        none: Aucun
         table_title_access: Niveau d'accès
         table_title_user: Personne / Groupe
         table_title_action: Action

@@ -106,6 +106,18 @@ module Hyrax
 
     # @api private
     #
+    # @param permissions [Enumerable<#to_hash>] the permissions of the object being edited
+    # @return [String, nil] the highest access the depositor is granted directly,
+    #   or +nil+ if they have none
+    def depositor_access(permissions:)
+      accesses = permissions.map(&:to_hash)
+                            .select { |permission| permission[:type] == 'person' && permission[:name] == depositor }
+                            .map { |permission| permission[:access] }
+      %w[edit read].find { |access| accesses.include?(access) } || accesses.first
+    end
+
+    # @api private
+    #
     # A helper class to contain specific presentation logic related to
     # the {EditPermissionsService}
     class PermissionPresenter
