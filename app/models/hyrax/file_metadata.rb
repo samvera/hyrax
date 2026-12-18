@@ -223,7 +223,7 @@ module Hyrax
     #
     # @return [#to_s]
     def content
-      Deprecation.warn('This convienince method has been deprecated. ' \
+      Hyrax.deprecator.warn('This convienince method has been deprecated. ' \
                        'Retrieve the file from the storage adapter instead.')
       file.read
     rescue Valkyrie::StorageAdapter::FileNotFound
