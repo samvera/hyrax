@@ -279,6 +279,26 @@ RSpec.describe Hyrax::AdminSetCreateService do
         end
       end
 
+      context 'when no workflow file defines the default workflow' do
+        before { allow(Hyrax.config).to receive(:default_active_workflow_name).and_return('missing_workflow') }
+
+        it 'raises an error naming the workflow without saving the admin set' do
+          service = described_class.new(admin_set: admin_set, creating_user: user)
+          count_before = Hyrax.query_service.count_all_of_model(model: admin_set.class)
+
+          expect { service.create! }
+            .to raise_error(Hyrax::Workflow::WorkflowDefinitions::MissingWorkflowError, /missing_workflow/)
+          expect(Hyrax.query_service.count_all_of_model(model: admin_set.class)).to eq count_before
+        end
+
+        it 'leaves a custom workflow importer to supply the workflow' do
+          allow(Sipity::Workflow).to receive(:activate!)
+
+          expect(service.create!).to be_persisted
+          expect(workflow_importer).to have_received(:call)
+        end
+      end
+
       context "when the admin_set is invalid" do
         let(:admin_set) { FactoryBot.build(:invalid_hyrax_admin_set) } # Missing title
 

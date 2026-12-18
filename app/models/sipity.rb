@@ -116,7 +116,7 @@ module Sipity
              when String
                input.to_i
              else
-               if input.respond_to?(workflow_id)
+               if input.respond_to?(:workflow_id)
                  input.workflow_id
                else
                  WorkflowId(Entity(input))

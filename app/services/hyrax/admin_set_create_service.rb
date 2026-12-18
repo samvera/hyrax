@@ -189,23 +189,32 @@ module Hyrax
     # @return [Hyrax::AdministrativeSet] The fully created admin set.
     # @raise [RuntimeError] if admin set cannot be persisted
     def create!
+      ensure_default_workflow_defined!
       admin_set.creator = [creating_user.user_key] if creating_user
       updated_admin_set = Hyrax.persister.save(resource: admin_set).tap do |result|
-        if result
-          ActiveRecord::Base.transaction do
-            permission_template = PermissionTemplate.find_by(source_id: result.id.to_s) ||
-                                  permissions_create_service.create_default(collection: result,
-                                                                            creating_user: creating_user)
-            workflow = create_workflows_for(permission_template: permission_template)
-            create_default_access_for(permission_template: permission_template, workflow: workflow) if default_admin_set?
-          end
-        end
+        create_permission_template_and_workflows_for(result) if result
       end
       Hyrax.publisher.publish('collection.metadata.updated', collection: updated_admin_set, user: creating_user)
       updated_admin_set
     end
 
     private
+
+    # A custom workflow importer may load workflows from somewhere other than the workflow files.
+    def ensure_default_workflow_defined!
+      return unless workflow_importer == default_workflow_importer
+      Workflow::WorkflowDefinitions.ensure_defined!(name: Hyrax.config.default_active_workflow_name)
+    end
+
+    def create_permission_template_and_workflows_for(admin_set)
+      ActiveRecord::Base.transaction do
+        permission_template = PermissionTemplate.find_by(source_id: admin_set.id.to_s) ||
+                              permissions_create_service.create_default(collection: admin_set,
+                                                                        creating_user: creating_user)
+        workflow = create_workflows_for(permission_template: permission_template)
+        create_default_access_for(permission_template: permission_template, workflow: workflow) if default_admin_set?
+      end
+    end
 
     def default_admin_set?
       @default_admin_set
