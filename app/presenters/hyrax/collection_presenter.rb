@@ -134,7 +134,7 @@ module Hyrax
     #   hard-coded null implementation
     # @return [String] 'unknown'
     def size
-      Deprecation.warn('#size has been deprecated for removal in Hyrax 4.0.0; ' \
+      Hyrax.deprecator(4).warn('#size has been deprecated for removal in Hyrax 4.0.0; ' \
                        'The implementation of the indexed Collection size ' \
                        'feature is extremely inefficient, so it has been removed. ' \
                        'This method now returns a hard-coded `"unknown"` for ' \
@@ -203,7 +203,7 @@ module Hyrax
     end
 
     def show_path
-      Hyrax::Engine.routes.url_helpers.dashboard_collection_path(id, locale: I18n.locale)
+      Hyrax::Engine.routes.url_helpers.dashboard_collection_path(id, locale: (I18n.locale unless I18n.locale == I18n.default_locale))
     end
 
     ##

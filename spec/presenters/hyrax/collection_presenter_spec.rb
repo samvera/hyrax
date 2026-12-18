@@ -199,7 +199,7 @@ RSpec.describe Hyrax::CollectionPresenter do
   describe '#show_path' do
     subject { presenter.show_path }
 
-    it { is_expected.to eq "/dashboard/collections/#{solr_doc.id}?locale=en" }
+    it { is_expected.to eq "/dashboard/collections/#{solr_doc.id}" }
   end
 
   describe '#editor?' do
@@ -355,7 +355,7 @@ RSpec.describe Hyrax::CollectionPresenter do
 
     describe '#size' do
       it 'returns a hard-coded string and issues a deprecation warning' do
-        expect(Deprecation).to receive(:warn).once
+        expect(Hyrax.deprecator(4)).to receive(:warn).once
         expect(presenter.size).to eq('unknown')
       end
     end
