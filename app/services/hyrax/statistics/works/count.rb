@@ -31,20 +31,18 @@ module Hyrax
         # @option [Number] :registered Total number of files that have registered (logged in) permissions
         # @option [Number] :private Total number of files that have private permissions
         def by_permission
-          total, public_count, registered_count = count_works
-          { total: total,
-            public: public_count,
-            registered: registered_count,
-            private: total - (registered_count + public_count) }
+          counts = visibility_counts
+          counts.merge(private: counts[:total] - counts[:public] - counts[:registered])
         end
 
         private
 
-        # @return [Array<Integer>] the number of works, and how many are public and registered
-        def count_works
-          readable_by = ['public', 'registered'].map { |group| "#{Hydra.config.permissions.read.group}:#{group}" }
-          result = Hyrax::SolrService.query_result(works_query, rows: 0, facet: true, 'facet.query': readable_by)
-          [result['response']['numFound'], *result['facet_counts']['facet_queries'].values_at(*readable_by)]
+        # @return [Hash] the number of works, and how many are public and registered
+        def visibility_counts
+          field = Hydra.config.permissions.read.group
+          facet_queries = ['public', 'registered'].map { |group| "{!key=#{group}}#{field}:#{group}" }
+          result = Hyrax::SolrService.query_result(works_query, rows: 0, facet: true, 'facet.query': facet_queries)
+          { total: result['response']['numFound'], **result['facet_counts']['facet_queries'].symbolize_keys }
         end
 
         def works_query
