@@ -11,6 +11,7 @@ module Hyrax
 
       configure_blacklight do |config|
         config.search_builder_class = Hyrax::Dashboard::CollectionsSearchBuilder
+        config.track_search_session = false
       end
 
       include BreadcrumbsForCollections
