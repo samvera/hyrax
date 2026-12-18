@@ -215,7 +215,7 @@ module Hyrax
                             'facet.range.end': last,
                             'facet.range.hardend': true,
                             'facet.range.gap': solr_date_gap(every),
-                            # Solr steps through days in this zone, so they follow its daylight saving changes.
+                            # Steps through days in from's time zone, across daylight saving changes
                             TZ: from.respond_to?(:time_zone) ? from.time_zone.tzinfo.name : 'UTC')
       counts = result.dig('facet_counts', 'facet_ranges', field, 'counts')
       counts.each_slice(2).to_h { |start, count| [Time.zone.parse(start), count] }
