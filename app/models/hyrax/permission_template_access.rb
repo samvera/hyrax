@@ -18,12 +18,20 @@ module Hyrax
     GROUP = 'group'
     USER = 'user'
 
-    enum :access,
-      {
+    if Rails.version >= '8'
+      enum :access,
+           {
+             VIEW => VIEW,
+             DEPOSIT => DEPOSIT,
+             MANAGE => MANAGE
+           }
+    else
+      enum access: {
         VIEW => VIEW,
         DEPOSIT => DEPOSIT,
         MANAGE => MANAGE
       }
+    end
 
     # @api public
     #
