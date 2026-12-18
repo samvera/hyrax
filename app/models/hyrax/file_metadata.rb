@@ -17,8 +17,9 @@ module Hyrax
     Hyrax.logger.debug('Could not find an existing metadata node for file ' \
                        "with id #{file.id}. Initializing a new one")
 
+    # Not disk_path: a StreamFile copies itself to Dir.tmpdir, and nothing here closes it.
     FileMetadata.new(file_identifier: file.id,
-                     original_filename: File.basename(file.disk_path))
+                     original_filename: File.basename(file.id.to_s))
   end
 
   class FileMetadata < Valkyrie::Resource
