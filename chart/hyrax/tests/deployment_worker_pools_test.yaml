@@ -241,6 +241,30 @@ tests:
               value: shared
         documentIndex: 1
 
+  - it: renders shared templated init containers and envFrom for a pool
+    set:
+      worker.extraInitContainers:
+        - name: "{{ .Release.Name }}-init"
+          image: busybox
+      worker.extraEnvFrom:
+        - configMapRef:
+            name: "{{ .Release.Name }}-queues"
+      worker.extraPools:
+        - name: auxiliary
+    asserts:
+      - hasDocuments:
+          count: 2
+      - contains:
+          path: spec.template.spec.initContainers
+          content:
+            name: RELEASE-NAME-init
+            image: busybox
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content:
+            configMapRef:
+              name: RELEASE-NAME-queues
+
   - it: renders one Deployment per pool
     set:
       worker.extraPools:

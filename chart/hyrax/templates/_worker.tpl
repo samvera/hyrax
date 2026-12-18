@@ -53,7 +53,7 @@ spec:
             - -c
             - service-wait.sh "$REDIS_HOST:6379"
         {{- if .Values.worker.extraInitContainers }}
-        {{- toYaml .Values.worker.extraInitContainers | nindent 8 }}
+        {{- include "hyrax.tplvalues.render" (dict "value" .Values.worker.extraInitContainers "context" $root) | nindent 8 }}
         {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -78,7 +78,7 @@ spec:
                 name: {{ .Values.solrExistingSecret }}
             {{- end }}
             {{- with .Values.worker.extraEnvFrom }}
-              {{- toYaml . | nindent 12 }}
+              {{- include "hyrax.tplvalues.render" (dict "value" . "context" $root) | nindent 12 }}
             {{- end }}
           env:
             {{- if .Values.extraEnvVars }}
