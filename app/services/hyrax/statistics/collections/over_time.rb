@@ -3,10 +3,6 @@ module Hyrax
   module Statistics
     module Collections
       class OverTime < Statistics::SolrOverTime
-        def points
-          super.drop(1)
-        end
-
         private
 
         def models

@@ -4,19 +4,27 @@ module Hyrax
     # An abstract class for cumulative graphs of indexed objects, counted with one Solr request.
     # You must provide a `models` method in the concrete class
     class SolrOverTime < OverTime
-      # @return [Array<Array>] a point for x_min and each step after it, ending with the first past x_max
+      # @return [Array<Array>] for x_min and every delta_x days up to x_max, the number created before it
       def points
-        return [] if @x_min > @x_max
-
-        dates = [@x_min]
-        dates << dates.last + @delta_x.days while dates.last <= @x_max
+        dates = point_dates
+        return [] if dates.empty?
 
         total = 0
-        totals = new_counts(dates.last).map { |count| total += count }
-        dates.zip([0, *totals]).map { |date, count| [@x_output.call(date), count] }
+        totals = [0, *new_counts(dates.last).map { |count| total += count }]
+        dates.zip(totals).map { |date, count| [@x_output.call(date), count] }
       end
 
       private
+
+      def point_dates
+        dates = []
+        date = @x_min
+        while date <= @x_max
+          dates << date
+          date += @delta_x.days
+        end
+        dates
+      end
 
       def new_counts(end_date)
         query = Hyrax::SolrQueryService.new.with_field_pairs(field_pairs: { has_model_ssim: models.join(',') }, type: 'terms').build
