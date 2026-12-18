@@ -123,6 +123,71 @@ RSpec.describe Hyrax::Forms::PermissionTemplateForm do
           .by(0)
       end
     end
+
+    context 'when other participants change' do
+      let(:user) { create(:user) }
+      let(:other_user) { create(:user) }
+
+      def add_participant(participant, access)
+        described_class.new(permission_template.reload).update(
+          ActionController::Parameters.new(
+            access_grants_attributes: [
+              ActionController::Parameters.new(agent_type: 'user', agent_id: participant.user_key, access: access).permit!
+            ]
+          ).permit!
+        )
+      end
+
+      def remove_participant(participant, access)
+        grant = permission_template.access_grants.find_by!(agent_id: participant.user_key, access: access)
+        grant.destroy
+        described_class.new(permission_template.reload).remove_access!(grant)
+      end
+
+      def role_names_for(participant)
+        Sipity::WorkflowResponsibility.where(agent: participant.to_sipity_agent)
+                                      .joins(workflow_role: :role).distinct.pluck('sipity_roles.name').sort
+      end
+
+      it "keeps a depositor's role when another depositor is added" do
+        add_participant(user, 'deposit')
+        add_participant(other_user, 'deposit')
+
+        expect(role_names_for(user)).to eq ['depositing']
+      end
+
+      it "keeps a depositor's role when a manager is added" do
+        add_participant(user, 'deposit')
+        add_participant(other_user, 'manage')
+
+        expect(role_names_for(user)).to eq ['depositing']
+      end
+
+      it "keeps a depositor's role when another depositor is removed" do
+        add_participant(user, 'deposit')
+        add_participant(other_user, 'deposit')
+        remove_participant(other_user, 'deposit')
+
+        expect(role_names_for(user)).to eq ['depositing']
+        expect(role_names_for(other_user)).to be_empty
+      end
+
+      it 'keeps every role of a manager whose deposit access is removed' do
+        add_participant(user, 'manage')
+        add_participant(user, 'deposit')
+        remove_participant(user, 'deposit')
+
+        expect(role_names_for(user)).to eq ['approving', 'depositing', 'managing']
+      end
+
+      it 'keeps the depositing role of a depositor whose manage access is removed' do
+        add_participant(user, 'manage')
+        add_participant(user, 'deposit')
+        remove_participant(user, 'manage')
+
+        expect(role_names_for(user)).to eq ['depositing']
+      end
+    end
   end
 
   describe "#update" do
@@ -164,7 +229,6 @@ RSpec.describe Hyrax::Forms::PermissionTemplateForm do
       before do
         role = Sipity::Role.find_or_create_by(name: 'approving')
         workflow.workflow_roles.create(role: role)
-        # We are testing that this workflow role is removed
         Hyrax::Workflow::PermissionGenerator.call(roles: role,
                                                   workflow: workflow,
                                                   agents: user3)
@@ -179,11 +243,11 @@ RSpec.describe Hyrax::Forms::PermissionTemplateForm do
           .size
       end
 
-      it "adds edit_access to the AdminSet itself and grants workflow roles" do
+      it "adds edit_access to the AdminSet itself and grants workflow roles to the new manager only" do
         expect { subject }.to change { permission_template.access_grants.count }.by(1)
-        expect(count_workflow_roles_for(user)).to eq @start_count_for_user + 1
+        expect(count_workflow_roles_for(user)).to eq @start_count_for_user
         expect(count_workflow_roles_for(user2)).to eq @start_count_for_user2 + 1
-        expect(count_workflow_roles_for(user3)).to eq 0
+        expect(count_workflow_roles_for(user3)).to eq 1
         reload = Hyrax.query_service.find_by id: admin_set.id
         expect(reload.edit_users).to match_array [user2.user_key, user.user_key]
       end
