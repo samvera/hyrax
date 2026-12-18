@@ -1,0 +1,12 @@
+# Map and template-string items, including one that renders empty.
+extraDeploy:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: extra-deploy-map
+  - "{{ if false }}never{{ end }}"
+  - |-
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: {{ .Release.Name }}-extra-deploy-string
