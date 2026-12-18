@@ -7,6 +7,10 @@ Flipflop.configure do
   strategy :default
 
   group :site_configuration do
+    feature :bookmarks,
+            default: false,
+            description: "Let users bookmark items from search results and collection galleries."
+
     feature :cache_work_iiif_manifest,
             default: false,
             description: "Use Rails.cache to cache the JSON document for IIIF manifests"
@@ -77,6 +81,14 @@ Flipflop.configure do
               default: false,
               description: "Enable per-record URL redirects from legacy paths to the canonical Hyku URL."
     end
+
+    # See documentation/flexible_metadata.md.
+    feature :separate_profile_views,
+            default: false,
+            description: "With flexible metadata, let the m3 profile's view options control each page separately: a property gets a " \
+                         "search-results column only when it declares view options (view: { search_results: true } is enough), " \
+                         "options for search results do not put a property on the show page, " \
+                         "and columns the CatalogController declares still show."
 
     feature :copy_permalink_button,
             default: false,

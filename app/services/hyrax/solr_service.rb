@@ -39,7 +39,7 @@ module Hyrax
 
     def instance
       # Deprecation warning for calling from outside of the Hyrax::SolrService class
-      Deprecation.warn(rsolr_call_warning) unless caller[1].include?("#{self.class.name.underscore}.rb")
+      Hyrax.deprecator.warn(rsolr_call_warning) unless caller[1].include?("#{self.class.name.underscore}.rb")
 
       @old_service.instance
     end
@@ -70,9 +70,12 @@ module Hyrax
     ##
     # Sends a ping request to solr
     #
+    # @param timeout [Integer, nil] seconds before the ping gives up, on a separate
+    #   connection; `nil` uses the main connection and its settings
     # @return [Boolean] `true` if the ping is successful
-    def ping
-      response = connection.get('admin/ping')
+    def ping(timeout: nil)
+      conn = timeout ? RSolr.connect(connection.options.merge(timeout: timeout, open_timeout: timeout)) : connection
+      response = conn.get('admin/ping')
       response['status'] == "OK"
     end
 

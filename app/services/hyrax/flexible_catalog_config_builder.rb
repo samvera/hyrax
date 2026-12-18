@@ -2,12 +2,13 @@
 
 module Hyrax
   ##
-  # Builds the flexible metadata profile's catalog fields onto a Blacklight config: an index field for
-  # each property the profile shows in search results, which keyword search also covers; a sidebar
-  # facet for each facetable property; and a hidden facet for each `render_as: faceted` property, so
-  # its links filter. Restricted properties get none of these. A property whose controlled vocabulary
-  # the configured `controlled_vocabulary_label_service` resolves facets on its label field and shows
-  # its labels in search results.
+  # Builds the flexible metadata profile's catalog fields onto a Blacklight config: keyword search
+  # over each stored-searchable property; an index field for each one the profile shows in search
+  # results; a sidebar facet for each facetable property; and a hidden facet for each
+  # `render_as: faceted` property, so its links filter. Restricted properties get none of these. A
+  # property whose controlled vocabulary the configured `controlled_vocabulary_label_service`
+  # resolves facets on its label field, shows its labels in search results and is found by them in
+  # keyword search.
   #
   # It edits the config it is given, in place. `Hyrax::FlexibleCatalogBehavior.load_flexible_schema`
   # gives it a copy of the controller's configuration as it stood before any profile was loaded, then
@@ -72,25 +73,26 @@ module Hyrax
         # prevents all restricted fields from being added to blacklight config
         # to prevent them from being exposed in catalog search results.
         # They remain available on show pages, based on visibility.
-        if restricted_field?(indexing)
+        if restricted_field?(prop)
           remove_from_blacklight_config!(itemprop, indexing)
           next
         end
 
-        # `view.search_results: false` in the m3 profile hides this property from catalog
-        # search-result columns. Only gates the dynamic add_index_field path below;
-        # properties already declared in CatalogController are left untouched, and
-        # the `qf` (query-field relevance) list is unaffected. Facet registration below
-        # is intentionally not gated — a hidden property can still be facetable.
-        if catalog_indexable?(view_options) && stored_searchable?(indexing, itemprop)
+        searchable = stored_searchable?(indexing, itemprop)
+        if searchable
+          name = blacklight_config.index_fields.keys.detect { |key| key.start_with?(itemprop) }
+          name ||= "#{itemprop}_tesim"
+        end
+
+        # When `catalog_indexable?` withholds a column, this only skips adding or updating it, so
+        # a column the CatalogController declares still shows. The property stays in keyword
+        # search and can still be facetable.
+        if searchable && catalog_indexable?(view_options, declared: blacklight_config.index_fields[name].present?)
           index_args = { itemprop:, label: }
 
           if links_to_facet?(indexing, view_options)
             index_args[:link_to_facet] = facet_name_for(itemprop, controlled_source)
           end
-
-          name = blacklight_config.index_fields.keys.detect { |key| key.start_with?(itemprop) }
-          name ||= "#{itemprop}_tesim"
 
           # for properties that DO exist in the CatalogController
           if blacklight_config.index_fields[name].present?
@@ -155,11 +157,15 @@ module Hyrax
             field.values = nil
             field.reads_labels = false
           end
+        end
 
+        if searchable
           # The label field too, so a free-text search for a term's label
-          # finds the work. Without it only the opaque id matches.
+          # finds the work. Without it only the opaque id matches. The indexer
+          # writes labels only beside a literal index key, not one that a bare
+          # `stored_searchable` stands for.
           names = [name]
-          names << Hyrax::ControlledVocabularyFieldValues.label_key(name) if controlled_source
+          names << Hyrax::ControlledVocabularyFieldValues.label_key(name) if controlled_source && indexing.include?(name)
           append_query_fields!(names)
         end
 
@@ -171,7 +177,9 @@ module Hyrax
           # has to be registered: Blacklight discards an `f[...]` parameter
           # naming a facet it has no configuration for, so the link would
           # navigate and silently return unfiltered results.
-          register_hidden_facet_field(facet_name_for(itemprop, controlled_source), label)
+          [facet_name_for(itemprop, controlled_source), "#{itemprop}_sim"].uniq.each do |name|
+            register_hidden_facet_field(name, label, drop_counterpart: controlled_source.blank?)
+          end
         else
           # if the property does not have facetable in the indexing section of the metadata profile, remove the facet field from the blacklight config
           blacklight_config.facet_fields.delete("#{itemprop}_sim")
@@ -200,11 +208,13 @@ module Hyrax
       id_facet = blacklight_config.facet_fields[id_name]
       id_facet = blacklight_config.add_facet_field(id_name, label: label, limit: true) if id_facet.blank?
 
-      # An earlier entry for the same field can have hidden this facet to
+      # An earlier entry for the same field can have hidden these facets to
       # resolve a `render_as: faceted` link. `facetable` asks for the sidebar
       # listing, so that hiding has to be lifted before anything below decides
       # which facet to hide for labels.
-      reveal_link_facet(facet_name_for(itemprop, controlled_source))
+      revealed = [id_name]
+      revealed << facet_name_for(itemprop, controlled_source) if swap_facet_to_labels?(itemprop, controlled_source, indexing)
+      revealed.uniq.each { |name| reveal_link_facet(name) }
 
       # Restore a facet an earlier entry for the same field hid, when this
       # entry is not controlled. Only one we hid ourselves: an `if` an
@@ -247,11 +257,11 @@ module Hyrax
     # a facet this method created: an application that declared the facet in
     # its own CatalogController asked for the sidebar listing, and `render_as`
     # does not override that.
-    def register_hidden_facet_field(name, label)
+    def register_hidden_facet_field(name, label, drop_counterpart: true)
       # Whether an entry is controlled decides which of the two names it links
       # to, and entries for the same field can differ. Dropping the other one
       # leaves no facet that nothing links to.
-      drop_unlinked_counterpart(name)
+      drop_unlinked_counterpart(name) if drop_counterpart
 
       facet = blacklight_config.facet_fields[name]
       return if facet.present? && !facet.hidden_for_link
@@ -396,20 +406,26 @@ module Hyrax
       indexing.include?('stored_searchable') || indexing.include?("#{itemprop}_tesim")
     end
 
-    # True when the property declares `admin_only` or `editor_only` in its
-    # indexing array. Restricted fields are never exposed through the
-    # Blacklight catalog (no index column, no facet, no free-text match);
-    # visibility is enforced on show pages by the `field_visible?` view
-    # helper.
-    def restricted_field?(indexing)
-      indexing.include?("admin_only") || indexing.include?("editor_only")
+    # True when the property declares `admin_only` or `editor_only` at its top
+    # level or in its indexing array, as the schema loader reads them.
+    # Restricted fields are never exposed through the Blacklight catalog (no
+    # index column, no facet, no free-text match); visibility is enforced on
+    # show pages by the `field_visible?` view helper.
+    def restricted_field?(prop)
+      indexing = Array(prop['indexing'])
+      %w[admin_only editor_only].any? { |flag| prop[flag] || indexing.include?(flag) }
     end
 
-    # Returns false only when the m3 profile sets `view.search_results: false`
-    # for the property; absent or `true` keeps existing catalog-display behavior.
-    def catalog_indexable?(view_options)
-      return true unless view_options.is_a?(Hash)
-      view_options['search_results'] != false
+    # With the `separate_profile_views` feature, the profile adds a column only
+    # for a property with view options, as the show page does, and
+    # `view.search_results: true` alone opts one in; a column the
+    # CatalogController declares still takes the profile's settings. Without
+    # it, only `view.search_results: false` withholds a column. The deprecated
+    # `view.label`, which the show page drops, does not count as an option.
+    def catalog_indexable?(view_options, declared: false)
+      options = view_options.is_a?(Hash) ? view_options.except('label') : {}
+      return options['search_results'] != false if options.any?
+      declared || !Flipflop.separate_profile_views?
     end
 
     def facetable?(indexing)

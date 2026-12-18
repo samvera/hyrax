@@ -87,14 +87,14 @@ RSpec.describe Hyrax::AttributesHelper, type: :helper do
   end
 
   describe '#field_visible?' do
-    let(:admin_user) { instance_double(User, admin?: true) }
-    let(:non_admin_user) { instance_double(User, admin?: false) }
+    let(:admin_ability) { instance_double(Ability, admin?: true) }
+    let(:non_admin_ability) { instance_double(Ability, admin?: false) }
     let(:editor_presenter) { double('Presenter', editor?: true) }
     let(:non_editor_presenter) { double('Presenter', editor?: false) }
 
     context 'when no visibility flags are set' do
       it 'is true regardless of user' do
-        allow(helper).to receive(:current_user).and_return(nil)
+        allow(helper).to receive(:current_ability).and_return(Ability.new(nil))
         expect(helper.field_visible?({}, non_editor_presenter)).to be true
       end
     end
@@ -103,24 +103,24 @@ RSpec.describe Hyrax::AttributesHelper, type: :helper do
       let(:view_options) { { show_page: false } }
 
       it 'is false for admins' do
-        allow(helper).to receive(:current_user).and_return(admin_user)
+        allow(helper).to receive(:current_ability).and_return(admin_ability)
         expect(helper.field_visible?(view_options, editor_presenter)).to be false
       end
 
       it 'is false for non-admins' do
-        allow(helper).to receive(:current_user).and_return(non_admin_user)
+        allow(helper).to receive(:current_ability).and_return(non_admin_ability)
         expect(helper.field_visible?(view_options, non_editor_presenter)).to be false
       end
 
-      it 'is false when there is no current_user' do
-        allow(helper).to receive(:current_user).and_return(nil)
+      it 'is false for an anonymous visitor' do
+        allow(helper).to receive(:current_ability).and_return(Ability.new(nil))
         expect(helper.field_visible?(view_options, non_editor_presenter)).to be false
       end
     end
 
     context 'when show_page is true' do
       it 'is true (does not suppress the field)' do
-        allow(helper).to receive(:current_user).and_return(non_admin_user)
+        allow(helper).to receive(:current_ability).and_return(non_admin_ability)
         expect(helper.field_visible?({ show_page: true }, non_editor_presenter)).to be true
       end
     end
@@ -129,24 +129,24 @@ RSpec.describe Hyrax::AttributesHelper, type: :helper do
       let(:view_options) { { position: 'featured' } }
 
       it 'is false so the field is not duplicated in the attribute list' do
-        allow(helper).to receive(:current_user).and_return(non_admin_user)
+        allow(helper).to receive(:current_ability).and_return(non_admin_ability)
         expect(helper.field_visible?(view_options, non_editor_presenter)).to be false
       end
 
       it 'is false even for admins' do
-        allow(helper).to receive(:current_user).and_return(admin_user)
+        allow(helper).to receive(:current_ability).and_return(admin_ability)
         expect(helper.field_visible?(view_options, editor_presenter)).to be false
       end
 
       it 'accepts a symbol value' do
-        allow(helper).to receive(:current_user).and_return(non_admin_user)
+        allow(helper).to receive(:current_ability).and_return(non_admin_ability)
         expect(helper.field_visible?({ position: :featured }, non_editor_presenter)).to be false
       end
     end
 
     context 'when position is set to a non-featured value' do
       it 'does not suppress the field' do
-        allow(helper).to receive(:current_user).and_return(non_admin_user)
+        allow(helper).to receive(:current_ability).and_return(non_admin_ability)
         expect(helper.field_visible?({ position: 'sidebar' }, non_editor_presenter)).to be true
       end
     end
@@ -155,17 +155,22 @@ RSpec.describe Hyrax::AttributesHelper, type: :helper do
       let(:view_options) { { admin_only: true } }
 
       it 'is true for admins' do
-        allow(helper).to receive(:current_user).and_return(admin_user)
+        allow(helper).to receive(:current_ability).and_return(admin_ability)
         expect(helper.field_visible?(view_options, non_editor_presenter)).to be true
       end
 
       it 'is false for non-admins' do
-        allow(helper).to receive(:current_user).and_return(non_admin_user)
+        allow(helper).to receive(:current_ability).and_return(non_admin_ability)
         expect(helper.field_visible?(view_options, non_editor_presenter)).to be false
       end
 
-      it 'is false when there is no current_user' do
-        allow(helper).to receive(:current_user).and_return(nil)
+      it 'is false for an anonymous visitor' do
+        allow(helper).to receive(:current_ability).and_return(Ability.new(nil))
+        expect(helper.field_visible?(view_options, non_editor_presenter)).to be false
+      end
+
+      it 'is false for a single-use link viewer, whose ability has no admin?' do
+        allow(helper).to receive(:current_ability).and_return(Hyrax::SingleUseLinksViewerController::Ability.new(nil, nil))
         expect(helper.field_visible?(view_options, non_editor_presenter)).to be false
       end
     end
@@ -173,7 +178,7 @@ RSpec.describe Hyrax::AttributesHelper, type: :helper do
     context 'when editor_only is set' do
       let(:view_options) { { editor_only: true } }
 
-      before { allow(helper).to receive(:current_user).and_return(non_admin_user) }
+      before { allow(helper).to receive(:current_ability).and_return(non_admin_ability) }
 
       it 'is true when the presenter reports the user as an editor' do
         expect(helper.field_visible?(view_options, editor_presenter)).to be true
@@ -192,17 +197,17 @@ RSpec.describe Hyrax::AttributesHelper, type: :helper do
       let(:view_options) { { admin_only: true, editor_only: true } }
 
       it 'requires both: passes only when user is admin and presenter reports editor' do
-        allow(helper).to receive(:current_user).and_return(admin_user)
+        allow(helper).to receive(:current_ability).and_return(admin_ability)
         expect(helper.field_visible?(view_options, editor_presenter)).to be true
       end
 
       it 'is false when user is admin but not an editor of the record' do
-        allow(helper).to receive(:current_user).and_return(admin_user)
+        allow(helper).to receive(:current_ability).and_return(admin_ability)
         expect(helper.field_visible?(view_options, non_editor_presenter)).to be false
       end
 
       it 'is false when user is an editor of the record but not an admin' do
-        allow(helper).to receive(:current_user).and_return(non_admin_user)
+        allow(helper).to receive(:current_ability).and_return(non_admin_ability)
         expect(helper.field_visible?(view_options, editor_presenter)).to be false
       end
     end

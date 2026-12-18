@@ -110,12 +110,20 @@ RSpec.describe Hyrax::Listeners::WorkflowListener do
   describe '#on_object_deleted' do
     let(:event_type) { :on_object_deleted }
 
-    before do
-      FactoryBot.create(:sipity_entity, proxy_for_global_id: Hyrax::ValkyrieGlobalIdProxy.new(resource: resource).to_global_id.to_s)
-    end
+    let(:entity_gid) { Hyrax::ValkyrieGlobalIdProxy.new(resource: resource).to_global_id }
+
+    before { FactoryBot.create(:sipity_entity, proxy_for_global_id: entity_gid.to_s) }
 
     it 'removes the workflow entity for the object' do
       expect { listener.on_object_deleted(event) }.to change { Sipity::Entity.count }.by(-1)
+    end
+
+    context 'with an ActiveFedora work', :active_fedora, valkyrie_adapter: :wings_adapter do
+      let(:entity_gid) { Hyrax::GlobalID(resource) }
+
+      it 'removes the workflow entity for the object' do
+        expect { listener.on_object_deleted(event) }.to change { Sipity::Entity.count }.by(-1)
+      end
     end
 
     context 'when the payload has only an id' do

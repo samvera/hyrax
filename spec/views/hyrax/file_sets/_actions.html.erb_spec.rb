@@ -31,6 +31,21 @@ RSpec.describe 'hyrax/file_sets/_actions.html.erb', type: :view do
     end
   end
 
+  context 'with download permission on a work awaiting approval' do
+    before do
+      allow(view).to receive(:workflow_restriction?).and_return(false)
+      allow(view).to receive(:workflow_restriction?).with(parent_presenter).and_return(true)
+      allow(view).to receive(:can?).with(:edit, file_set.id).and_return(false)
+      allow(view).to receive(:can?).with(:destroy, file_set.id).and_return(false)
+      allow(view).to receive(:can?).with(:download, file_set.id).and_return(true)
+      render 'hyrax/file_sets/actions', file_set: file_set
+    end
+
+    it "renders nothing" do
+      expect(rendered).to eq('')
+    end
+  end
+
   context 'with no permission' do
     before do
       allow(view).to receive(:can?).with(:edit, file_set.id).and_return(false)
