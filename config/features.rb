@@ -7,6 +7,10 @@ Flipflop.configure do
   strategy :default
 
   group :site_configuration do
+    feature :bookmarks,
+            default: false,
+            description: "Let users bookmark items from search results and collection galleries."
+
     feature :cache_work_iiif_manifest,
             default: false,
             description: "Use Rails.cache to cache the JSON document for IIIF manifests"
