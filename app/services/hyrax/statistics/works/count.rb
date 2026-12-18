@@ -9,15 +9,15 @@ module Hyrax
         # Retrieves the count of works in the system filtered by the start_date and end_date if present
         #
         # @param [Time] start_date Filters the statistics returned by the class to after this date. nil means no filter
-        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means no end date
-        # @return [Hash] work counts by visibility
+        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means today
+        # @return [Hash] A hash with the total files by permission for the system
         # @see #by_permission
         def self.by_permission(start_date: nil, end_date: nil)
           new(start_date, end_date).by_permission
         end
 
         # @param [Time] start_date Filters the statistics returned by the class to after this date. nil means no filter
-        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means no end date
+        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means today
         def initialize(start_date = nil, end_date = nil)
           @start_date = start_date
           @end_date = end_date
@@ -25,11 +25,11 @@ module Hyrax
 
         # Retrieves the count of works in the system filtered by the start_date and end_date if present
         #
-        # @return [Hash] work counts by visibility
-        # @option [Integer] :total all works
-        # @option [Integer] :public works readable by everyone
-        # @option [Integer] :registered works readable by logged-in users
-        # @option [Integer] :private all other works
+        # @return [Hash] A hash with the total files by permission for the system
+        # @option [Number] :total Total number of files without regard to permissions
+        # @option [Number] :public Total number of files that have public permissions
+        # @option [Number] :registered Total number of files that have registered (logged in) permissions
+        # @option [Number] :private Total number of files that have private permissions
         def by_permission
           counts = visibility_counts
           counts.merge(private: counts[:total] - counts[:public] - counts[:registered])
