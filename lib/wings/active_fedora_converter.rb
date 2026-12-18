@@ -58,7 +58,7 @@ module Wings
     #
     # @return [Hash] attributes with values mapped for building an ActiveFedora model
     def attributes
-      @attributes ||= attributes_class.mapped_attributes(attributes: resource.attributes).select do |attr|
+      @attributes ||= attributes_class.mapped_attributes(attributes: OrderedAttributes.encode(resource.attributes, resource.class)).select do |attr|
         active_fedora_class.supports_property?(attr)
       end
     end
@@ -148,7 +148,7 @@ module Wings
       converted_attrs = normal_attributes
       af_object.attributes = converted_attrs.except(:members, :files, :file_name)
       af_object.original_filename = converted_attrs[:file_name] if converted_attrs[:file_name]
-      af_object.extracted_text = create_extrated_text(af_object) if resource.attributes[:extracted_text_id].present?
+      af_object.extracted_text = create_extrated_text(af_object) if resource.attributes[:extracted_text_id].present? && af_object.extracted_text.blank?
       perform_lease_conversion(af_object: af_object, resource: resource)
       perform_embargo_conversion(af_object: af_object, resource: resource)
 

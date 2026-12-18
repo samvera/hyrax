@@ -49,6 +49,28 @@ class Hyrax::FlexibleSchema < ApplicationRecord
     []
   end
 
+  # @return [String] the reader name for a profile property: its `name`, or the
+  #   key of a compound subproperty, since subproperties share generic names
+  def self.reader_name(key, config)
+    return key.to_s if Array(config.dig('available_on', 'properties')).present?
+
+    (config['name'] || key).to_s
+  end
+
+  # @return [Boolean] whether a profile property holds many values: its
+  #   `data_type`, else its legacy `multi_value`, else its `cardinality`
+  def self.multiple_values?(config)
+    return config['data_type'] == 'array' if config.key?('data_type')
+    return config['multi_value'] if config.key?('multi_value')
+
+    if (card = config['cardinality'])
+      max = card['maximum']
+      return max.nil? || max.to_i > 1
+    end
+
+    false
+  end
+
   # Retrieve the required data to use for mappings
   def self.mappings_data_for(mapping = 'simple_dc_pmh')
     # for OAI-PMH we need the mappings and indexing info
@@ -210,28 +232,17 @@ class Hyrax::FlexibleSchema < ApplicationRecord
   def values_map(values)
     # Derive the Dry type from the XSD `range` when present; otherwise keep the
     # declared `type:` (compound subproperties declare `type:` directly and have
-    # no `range` of their own).
-    values['type'] = lookup_type(values['range']) if values['range'].present?
+    # no `range` of their own). For `type: hash`, the `range` describes the
+    # entries' values, not the attribute's shape.
+    values['type'] = lookup_type(values['range']) if values['range'].present? && values['type'] != 'hash'
     values['predicate'] = values['property_uri']
     values['index_keys'] = values['indexing']
     values['context'] = values.dig('available_on', 'context')
-    values['multiple'] = determine_multiplicity(values)
+    values['multiple'] = self.class.multiple_values?(values)
 
     normalize_form_attributes(values)
 
     values
-  end
-
-  def determine_multiplicity(values)
-    return values['data_type'] == 'array' if values.key?('data_type')
-    return values['multi_value'] if values.key?('multi_value')
-
-    if (card = values['cardinality'])
-      max = card['maximum']
-      return max.nil? || max.to_i > 1
-    end
-
-    false
   end
 
   def normalize_form_attributes(values)

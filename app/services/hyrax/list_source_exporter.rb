@@ -12,7 +12,7 @@ module Hyrax
     # @param [String] parent_url
     # @param [String] hostname  the current http host
     def initialize(id, request, parent_url, hostname: nil)
-      Deprecation.warn("#{subject.class} is deprecated and replaced with the (private) Hyrax::GraphExporter::")
+      Hyrax.deprecator.warn("#{subject.class} is deprecated and replaced with the (private) Hyrax::GraphExporter::")
       host = hostname || request.host
       super(id: id, parent_url: parent_url, hostname: host)
     end
@@ -22,6 +22,6 @@ module Hyrax
     #   @deprecated use {#hostname} to access the host
     #   @return [ActionDispatch::Request]
     attr_reader :request
-    deprecation_deprecate :request
+    Hyrax.deprecator.deprecate_methods(self, :request)
   end
 end

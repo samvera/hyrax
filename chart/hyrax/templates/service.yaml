@@ -13,3 +13,21 @@ spec:
       name: http
   selector:
     {{- include "hyrax.selectorLabels" . | nindent 4 }}
+{{- if and .Values.nginx.enabled .Values.nginx.upstream.leastConn }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "hyrax.fullname" . }}-pods
+  labels:
+    {{- include "hyrax.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  ports:
+    - port: 3000
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "hyrax.selectorLabels" . | nindent 4 }}
+{{- end }}

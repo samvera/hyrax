@@ -39,10 +39,10 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
       end
 
       it "returns the collection and its members" do # rubocop:disable RSpec/ExampleLength
-        expect(controller).to receive(:add_breadcrumb).with('Home', Hyrax::Engine.routes.url_helpers.root_path(locale: 'en'))
-        expect(controller).to receive(:add_breadcrumb).with('Dashboard', Hyrax::Engine.routes.url_helpers.dashboard_path(locale: 'en'))
-        expect(controller).to receive(:add_breadcrumb).with('Collections', Hyrax::Engine.routes.url_helpers.my_collections_path(locale: 'en'))
-        expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id, locale: 'en'), { "aria-current" => "page" })
+        expect(controller).to receive(:add_breadcrumb).with('Home', Hyrax::Engine.routes.url_helpers.root_path)
+        expect(controller).to receive(:add_breadcrumb).with('Dashboard', Hyrax::Engine.routes.url_helpers.dashboard_path)
+        expect(controller).to receive(:add_breadcrumb).with('Collections', Hyrax::Engine.routes.url_helpers.my_collections_path)
+        expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id), { "aria-current" => "page" })
         get :show, params: { id: collection }
         expect(response).to be_successful
         expect(response).to render_template("layouts/hyrax/1_column")
@@ -52,6 +52,17 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
         expect(assigns[:subcollection_docs].map(&:id)).to match_array [asset4, asset5].map(&:id)
         expect(assigns[:members_count]).to eq(3)
         expect(assigns[:subcollection_count]).to eq(2)
+      end
+
+      context "with the gallery view" do
+        render_views
+
+        it "leaves the bookmark control off each work, as the catalog's gallery does" do
+          get :show, params: { id: collection, view: 'gallery' }
+
+          expect(response.body).to include('documents-gallery')
+          expect(response.body).not_to include('bookmark-toggle')
+        end
       end
 
       context "and searching" do
@@ -77,10 +88,10 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
 
       context "without a referer" do
         it "sets breadcrumbs" do
-          expect(controller).to receive(:add_breadcrumb).with('Home', Hyrax::Engine.routes.url_helpers.root_path(locale: 'en'))
-          expect(controller).to receive(:add_breadcrumb).with('Dashboard', Hyrax::Engine.routes.url_helpers.dashboard_path(locale: 'en'))
-          expect(controller).to receive(:add_breadcrumb).with('Collections', Hyrax::Engine.routes.url_helpers.my_collections_path(locale: 'en'))
-          expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id, locale: 'en'), { "aria-current" => "page" })
+          expect(controller).to receive(:add_breadcrumb).with('Home', Hyrax::Engine.routes.url_helpers.root_path)
+          expect(controller).to receive(:add_breadcrumb).with('Dashboard', Hyrax::Engine.routes.url_helpers.dashboard_path)
+          expect(controller).to receive(:add_breadcrumb).with('Collections', Hyrax::Engine.routes.url_helpers.my_collections_path)
+          expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id), { "aria-current" => "page" })
           get :show, params: { id: collection }
           expect(response).to be_successful
         end
@@ -92,10 +103,10 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
         end
 
         it "sets breadcrumbs" do
-          expect(controller).to receive(:add_breadcrumb).with('Home', Hyrax::Engine.routes.url_helpers.root_path(locale: 'en'))
-          expect(controller).to receive(:add_breadcrumb).with('Dashboard', Hyrax::Engine.routes.url_helpers.dashboard_path(locale: 'en'))
-          expect(controller).to receive(:add_breadcrumb).with('Collections', Hyrax::Engine.routes.url_helpers.my_collections_path(locale: 'en'))
-          expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id, locale: 'en'), { "aria-current" => "page" })
+          expect(controller).to receive(:add_breadcrumb).with('Home', Hyrax::Engine.routes.url_helpers.root_path)
+          expect(controller).to receive(:add_breadcrumb).with('Dashboard', Hyrax::Engine.routes.url_helpers.dashboard_path)
+          expect(controller).to receive(:add_breadcrumb).with('Collections', Hyrax::Engine.routes.url_helpers.my_collections_path)
+          expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id), { "aria-current" => "page" })
           get :show, params: { id: collection }
           expect(response).to be_successful
         end
@@ -112,9 +123,9 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
 
     context "without a referer" do
       it "sets breadcrumbs" do
-        expect(controller).not_to receive(:add_breadcrumb).with(I18n.t('hyrax.dashboard.title'), Hyrax::Engine.routes.url_helpers.dashboard_path(locale: 'en'))
-        expect(controller).not_to receive(:add_breadcrumb).with('Your Collections', Hyrax::Engine.routes.url_helpers.my_collections_path(locale: 'en'))
-        expect(controller).not_to receive(:add_breadcrumb).with('My collection', collection_path(collection.id, locale: 'en'))
+        expect(controller).not_to receive(:add_breadcrumb).with(I18n.t('hyrax.dashboard.title'), Hyrax::Engine.routes.url_helpers.dashboard_path)
+        expect(controller).not_to receive(:add_breadcrumb).with('Your Collections', Hyrax::Engine.routes.url_helpers.my_collections_path)
+        expect(controller).not_to receive(:add_breadcrumb).with('My collection', collection_path(collection.id))
 
         get :show, params: { id: collection }
         expect(response).to be_successful
@@ -127,11 +138,95 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
       end
 
       it "sets breadcrumbs" do
-        expect(controller).not_to receive(:add_breadcrumb).with(I18n.t('hyrax.dashboard.title'), Hyrax::Engine.routes.url_helpers.dashboard_path(locale: 'en'))
-        expect(controller).not_to receive(:add_breadcrumb).with('Your Collections', Hyrax::Engine.routes.url_helpers.my_collections_path(locale: 'en'))
-        expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id, locale: 'en'), { "aria-current" => "page" })
+        expect(controller).not_to receive(:add_breadcrumb).with(I18n.t('hyrax.dashboard.title'), Hyrax::Engine.routes.url_helpers.dashboard_path)
+        expect(controller).not_to receive(:add_breadcrumb).with('Your Collections', Hyrax::Engine.routes.url_helpers.my_collections_path)
+        expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id), { "aria-current" => "page" })
         get :show, params: { id: collection }
         expect(response).to be_successful
+      end
+    end
+  end
+
+  describe "#manifest" do
+    let(:manifest) { JSON.parse(response.body) }
+    let(:factory) { IIIFManifest::ManifestFactory }
+    let(:member_ids) do
+      manifest.values_at('items', 'manifests', 'collections').flatten.compact.map { |member| member['id'] || member['@id'] }
+    end
+
+    before do
+      allow(Hyrax.config).to receive(:iiif_manifest_factory).and_return(factory)
+      Hyrax::Collections::CollectionMemberService.add_members(collection_id: collection.id,
+                                                              new_members: [asset1, asset4],
+                                                              user: user)
+    end
+
+    context "when signed in" do
+      before { sign_in user }
+
+      context "with v2" do
+        let(:factory) { IIIFManifest::ManifestFactory }
+
+        it "lists works under manifests and subcollections under collections" do
+          get :manifest, params: { id: collection, format: :json }
+
+          expect(response).to be_successful
+          expect(response.headers['Access-Control-Allow-Origin']).to eq '*'
+          expect(manifest).to include('@type' => 'sc:Collection', 'label' => 'My collection')
+          expect(manifest['manifests'].map { |member| member['@id'] }).to contain_exactly(a_string_including(asset1.id.to_s))
+          expect(manifest['collections'].map { |member| member['@id'] }).to contain_exactly(a_string_including(asset4.id.to_s))
+        end
+      end
+
+      context "with v3" do
+        let(:factory) { IIIFManifest::V3::ManifestFactory }
+
+        it "lists works as manifests and subcollections as collections under items" do
+          get :manifest, params: { id: collection, format: :json }
+
+          expect(response).to be_successful
+          expect(response.headers['Access-Control-Allow-Origin']).to eq '*'
+          expect(manifest).to include('type' => 'Collection', 'label' => { 'none' => ['My collection'] })
+          expect(manifest['items'].map { |member| [member['type'], member['id']] })
+            .to contain_exactly(['Manifest', a_string_including(asset1.id.to_s)], ['Collection', a_string_including(asset4.id.to_s)])
+        end
+      end
+
+      context "with more members than one Solr request returns" do
+        before { allow(Hyrax.config).to receive(:solr_rows_per_request).and_return(1) }
+
+        it "pages through all of them" do
+          get :manifest, params: { id: collection, format: :json }
+
+          expect(member_ids).to contain_exactly(a_string_including(asset1.id.to_s), a_string_including(asset4.id.to_s))
+        end
+      end
+    end
+
+    context "not signed in" do
+      let(:public_work) { FactoryBot.valkyrie_create(:monograph, :public, title: ["Public asset"]) }
+
+      before do
+        Hyrax::Collections::CollectionMemberService.add_members(collection_id: collection.id,
+                                                                new_members: [public_work],
+                                                                user: user)
+      end
+
+      it "lists only the public members" do
+        get :manifest, params: { id: collection, format: :json }
+
+        expect(response).to be_successful
+        expect(member_ids).to contain_exactly(a_string_including(public_work.id.to_s))
+      end
+    end
+
+    context "with a collection the user cannot see" do
+      let(:collection) { FactoryBot.valkyrie_create(:hyrax_collection, title: ["Private collection"]) }
+
+      it "denies access" do
+        get :manifest, params: { id: collection, format: :json }
+
+        expect(response).to have_http_status(:unauthorized)
       end
     end
   end

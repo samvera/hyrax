@@ -165,7 +165,7 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
         let(:original_file_metadata) do
           valkyrie_create(:hyrax_file_metadata, :original_file, :with_file,
                           file_set: file_set,
-                          mime_type: 'video/mp4',
+                          mime_type: 'video/quicktime',
                           width: 1920,
                           height: 1080,
                           duration: ['120'])
@@ -174,20 +174,21 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
         let(:solr_doc) do
           original_file_metadata
           solr_hash = Hyrax::Indexers::ResourceIndexer.for(resource: file_set).to_solr
-          solr_hash['mime_type_ssi'] = 'video/mp4'
+          solr_hash['mime_type_ssi'] = 'video/quicktime'
           solr_hash['width_is'] = 1920
           solr_hash['height_is'] = 1080
           solr_hash['duration_tesim'] = ['120']
           SolrDocument.new(solr_hash)
         end
 
-        it 'returns video display content' do
+        it 'returns the mp4 derivative as video display content' do
           content = presenter.display_content
 
           expect(content).to be_a(IIIFManifest::V3::DisplayContent)
           expect(content.type).to eq('Video')
           expect(content.format).to eq('video/mp4')
           expect(content.url).to include("samvera.org/downloads/#{file_set.id}")
+          expect(Rack::Utils.parse_query(URI(content.url).query)).to include('file' => 'mp4', 'mime_type' => 'video/mp4')
           expect(content.thumbnail).to contain_exactly(
             hash_including(type: 'Image', format: 'image/jpeg')
           )
@@ -198,14 +199,14 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
         let(:original_file_metadata) do
           valkyrie_create(:hyrax_file_metadata, :original_file, :with_file,
                           file_set: file_set,
-                          mime_type: 'audio/mpeg',
+                          mime_type: 'audio/wav',
                           duration: ['180'])
         end
 
         let(:solr_doc) do
           original_file_metadata
           solr_hash = Hyrax::Indexers::ResourceIndexer.for(resource: file_set).to_solr
-          solr_hash['mime_type_ssi'] = 'audio/mpeg'
+          solr_hash['mime_type_ssi'] = 'audio/wav'
           solr_hash['duration_tesim'] = ['180']
           SolrDocument.new(solr_hash)
         end
@@ -219,8 +220,9 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
             expect(content.type).to eq('Sound')
             expect(content.format).to eq('audio/mp3')
             expect(content.url).to include("samvera.org/downloads/#{file_set.id}")
+            expect(Rack::Utils.parse_query(URI(content.url).query)).to include('file' => 'mp3', 'mime_type' => 'audio/mpeg')
             expect(content.thumbnail).to contain_exactly(
-              hash_including(type: 'Image', format: 'image/png')
+              hash_including(id: %r{\Ahttp://samvera.org/assets/audio-\h+\.png\z}, type: 'Image', format: 'image/png')
             )
           end
         end
@@ -234,8 +236,9 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
             expect(content.type).to eq('Sound')
             expect(content.format).to eq('audio/mpeg')
             expect(content.url).to include("downloads/#{file_set.id}")
+            expect(Rack::Utils.parse_query(URI(content.url).query)).to include('file' => 'mp3', 'mime_type' => 'audio/mpeg')
             expect(content.thumbnail).to contain_exactly(
-              hash_including(type: 'Image', format: 'image/png')
+              hash_including(id: %r{\Ahttp://samvera.org/assets/audio-\h+\.png\z}, type: 'Image', format: 'image/png')
             )
           end
         end
@@ -294,6 +297,7 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
             expect(content.type).to eq('Text')
             expect(content.format).to eq('application/pdf')
             expect(content.url).to include("downloads/#{file_set.id}")
+            expect(URI(content.url).query).to eq('file=pdf')
             expect(content.thumbnail).to contain_exactly(
               hash_including(type: 'Image', format: 'image/jpeg')
             )
@@ -643,6 +647,102 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
       end
 
       it('provides a sequence rendering for the file_sets') { expect(presenter.sequence_rendering.count).to eq 2 }
+    end
+  end
+
+  describe '#thumbnail' do
+    let(:work) do
+      SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/downloads/fs1?file=thumbnail')
+    end
+
+    before { presenter.hostname = 'http://example.com' }
+
+    it 'is the full url and format of the thumbnail shown in search results' do
+      expect(presenter.thumbnail)
+        .to eq('@id' => 'http://example.com/downloads/fs1?file=thumbnail', 'format' => 'image/jpeg')
+    end
+
+    context 'with v3' do
+      before do
+        allow(Hyrax.config).to receive(:iiif_manifest_factory).and_return(IIIFManifest::V3::ManifestFactory)
+      end
+
+      it 'gives the url as id' do
+        expect(presenter.thumbnail)
+          .to eq('id' => 'http://example.com/downloads/fs1?file=thumbnail', 'format' => 'image/jpeg')
+      end
+
+      it 'keeps the format in the manifest' do
+        manifest = Hyrax::ManifestBuilderService.new(iiif_manifest_factory: IIIFManifest::V3::ManifestFactory)
+                                                .manifest_for(presenter: presenter)
+
+        expect(manifest['thumbnail'])
+          .to contain_exactly('id' => 'http://example.com/downloads/fs1?file=thumbnail', 'type' => 'Image', 'format' => 'image/jpeg')
+      end
+    end
+
+    context 'when built as v3 under a v2 configuration, as for A/V' do
+      before do
+        allow(Hyrax.config).to receive(:iiif_manifest_factory).and_return(IIIFManifest::ManifestFactory)
+      end
+
+      it 'leaves the thumbnail to the first canvas' do
+        manifest = Hyrax::ManifestBuilderService.new(iiif_manifest_factory: IIIFManifest::V3::ManifestFactory)
+                                                .manifest_for(presenter: presenter)
+
+        expect(manifest).not_to have_key('thumbnail')
+      end
+    end
+
+    context 'with characters a url cannot hold' do
+      let(:work) do
+        SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/branding/1/thumbnail/my logo é%20.png')
+      end
+
+      it 'escapes them, leaving escapes already there' do
+        expect(presenter.thumbnail)
+          .to eq('@id' => 'http://example.com/branding/1/thumbnail/my%20logo%20%C3%A9%20.png', 'format' => 'image/png')
+      end
+    end
+
+    context 'with a default icon' do
+      let(:work) do
+        SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/assets/work-0123abc.png')
+      end
+
+      it 'produces the correct format' do
+        expect(presenter.thumbnail).to include('format' => 'image/png')
+      end
+    end
+
+    context 'with an uploaded webp' do
+      let(:work) do
+        SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/branding/1/thumbnail/logo.webp')
+      end
+
+      it 'produces the correct format' do
+        expect(presenter.thumbnail).to include('format' => 'image/webp')
+      end
+    end
+
+    context 'with a hostname without a scheme' do
+      before { presenter.hostname = 'example.com' }
+
+      it 'still gives a full url' do
+        expect(presenter.thumbnail).to include('@id' => 'http://example.com/downloads/fs1?file=thumbnail')
+      end
+    end
+
+    context 'with a work resource' do
+      let(:work) { valkyrie_create(:monograph) }
+
+      it { expect(presenter.thumbnail).to be_nil }
+    end
+  end
+
+  describe '#collection_item_properties' do
+    it 'keeps the thumbnail when listed in a collection' do
+      expect(presenter.collection_item_properties).to eq %w[thumbnail]
     end
   end
 

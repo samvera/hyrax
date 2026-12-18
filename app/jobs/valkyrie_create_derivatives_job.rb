@@ -10,6 +10,8 @@ class ValkyrieCreateDerivativesJob < Hyrax::ApplicationJob
     derivative_service = Hyrax::DerivativeService.for(file_metadata)
     derivative_service.create_derivatives(file.disk_path)
     reindex_parent(file_set_id)
+  ensure
+    file&.close
   end
 
   private
