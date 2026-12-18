@@ -93,7 +93,7 @@ module Hyrax
     end
 
     def user_can_perform_any_action?
-      Deprecation.warn("We're removing Hyrax::FileSetPresenter.user_can_perform_any_action? in Hyrax 4.0.0; Instead use can? in view contexts.")
+      Hyrax.deprecator(4).warn("We're removing Hyrax::FileSetPresenter.user_can_perform_any_action? in Hyrax 4.0.0; Instead use can? in view contexts.")
       current_ability.can?(:edit, id) || current_ability.can?(:destroy, id) || current_ability.can?(:download, id)
     end
 
@@ -116,9 +116,7 @@ module Hyrax
         Hyrax.logger.warn("Couldn't find a parent work for FileSet: #{id}.")
       else
         doc = ::SolrDocument.find(ids.first)
-        unless current_ability.can?(:edit, doc)
-          raise WorkflowAuthorizationException if doc.suppressed? && current_ability.can?(:read, doc)
-        end
+        raise WorkflowAuthorizationException if SuppressedWorkAccess.restricted?(document: doc, ability: current_ability)
       end
       Hyrax::PresenterFactory.build_for(ids: ids,
                                         presenter_class: WorkShowPresenter,

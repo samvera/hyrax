@@ -12,7 +12,7 @@ module Hyrax::TitleHelper
   ##
   # @deprecated
   def curation_concern_page_title(curation_concern)
-    Deprecation.warn 'The curation_concern_page_title helper will be removed in Hyrax 4.0.' \
+    Hyrax.deprecator(4).warn 'The curation_concern_page_title helper will be removed in Hyrax 4.0.' \
                      "\n\tUse title_presenter(curation_concern).page_title instead."
     title_presenter(curation_concern).page_title
   end

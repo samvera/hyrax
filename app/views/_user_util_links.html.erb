@@ -1,5 +1,13 @@
 <ul id="user_utility_links" class="navbar-nav navbar-dark">
   <%= render 'shared/locale_picker' if available_translations.size > 1 %>
+  <% if render_bookmarks_control? %>
+    <li class="nav-item">
+      <%= link_to main_app.bookmarks_path, id: 'bookmarks_nav', class: 'nav-link' do %>
+        <%= t('blacklight.header_links.bookmarks') %>
+        <span class="badge badge-secondary" data-role="bookmark-counter"><%= current_or_guest_user.bookmarks.count %></span>
+      <% end %>
+    </li>
+  <% end %>
   <% if user_signed_in? %>
     <li class="nav-item">
       <%= render_notifications(user: current_user) %>

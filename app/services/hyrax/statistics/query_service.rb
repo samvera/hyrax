@@ -4,9 +4,7 @@ module Hyrax
     ##
     # @deprecated for removal in 6.0.0
     class QueryService
-      extend Deprecation
-      self.deprecation_horizon = 'hyrax version 6.0.0'
-      deprecation_deprecate :initialize
+      Hyrax.deprecator.deprecate_methods(self, :initialize)
 
       # query to find works created during the time range
       # @param [DateTime] start_datetime starting date time for range query

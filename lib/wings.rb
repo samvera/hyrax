@@ -61,7 +61,7 @@ return if Hyrax.config.disable_wings
 # @see https://wiki.duraspace.org/display/samvera/Hyrax-Valkyrie+Development+Working+Group
 #      for further context regarding the approach
 module Wings
-  Deprecation.warn(self, "ActiveFedora and Wings will be removed from a future major release of Hyrax in favor " \
+  Hyrax.deprecator.warn("ActiveFedora and Wings will be removed from a future major release of Hyrax in favor " \
     "of Valkyrie resource models. Please migrate your models from ActiveFedora::Base to Hyrax::Resource.")
 
   ##

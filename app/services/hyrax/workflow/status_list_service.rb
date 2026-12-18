@@ -14,8 +14,7 @@ module Hyrax
       #
       # @raise [ArgumentError] if th caller fails to provide a user
       def initialize(context_or_user, filter_condition)
-        Deprecation
-          .warn("Use the Hyrax::Workflow::ActionableObjects enumerator instead.")
+        Hyrax.deprecator.warn("Use the Hyrax::Workflow::ActionableObjects enumerator instead.")
 
         case context_or_user
         when ::User
@@ -23,7 +22,7 @@ module Hyrax
         when nil
           raise ArgumentError, "A current user MUST be provided."
         else
-          Deprecation.warn('Initializing StatusListService with a controller ' \
+          Hyrax.deprecator.warn('Initializing StatusListService with a controller ' \
                            '"context" is deprecated. Pass in a user instead.')
           @context = context_or_user
           @user = @context.current_user
@@ -36,7 +35,7 @@ module Hyrax
       #   @deprecated
       #   @return [#current_user]
       attr_reader :context
-      deprecation_deprecate :context
+      Hyrax.deprecator.deprecate_methods(self, :context)
 
       ##
       # @todo We will want to paginate this
@@ -52,7 +51,7 @@ module Hyrax
       ##
       # @deprecated
       def user
-        Deprecation.warn('This method was always intended to be private. ' \
+        Hyrax.deprecator(4).warn('This method was always intended to be private. ' \
                          'It will be removed in Hyrax 4.0')
         @user
       end

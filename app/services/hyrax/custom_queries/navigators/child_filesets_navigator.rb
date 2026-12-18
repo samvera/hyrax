@@ -29,7 +29,7 @@ module Hyrax
         # @return [Array<Valkyrie::Resource>]
         # @deprecated
         def find_child_filesets(resource:)
-          Deprecation.warn("Custom query find_child_filesets is deprecated; use find_child_file_sets instead.")
+          Hyrax.deprecator.warn("Custom query find_child_filesets is deprecated; use find_child_file_sets instead.")
           Hyrax.custom_queries.find_child_file_sets(resource: resource)
         end
 
@@ -41,7 +41,7 @@ module Hyrax
         # @return [Array<Valkyrie::ID>]
         # @deprecated
         def find_child_fileset_ids(resource:)
-          Deprecation.warn("Custom query find_child_fileset_ids is deprecated; use find_child_file_set_ids instead.")
+          Hyrax.deprecator.warn("Custom query find_child_fileset_ids is deprecated; use find_child_file_set_ids instead.")
           Hyrax.custom_queries.find_child_file_set_ids(resource: resource)
         end
       end

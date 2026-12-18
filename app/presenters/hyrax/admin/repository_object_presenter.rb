@@ -22,7 +22,7 @@ module Hyrax
       def search_builder
         search_service.search_builder
       end
-      deprecation_deprecate :search_builder
+      Hyrax.deprecator.deprecate_methods(self, :search_builder)
 
       # results come from Solr in an array where the first item is the status and
       # the second item is the count

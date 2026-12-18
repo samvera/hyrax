@@ -19,7 +19,7 @@ module Hyrax
       #   # => "{!terms f=id}a1,b2"
       # @deprecated
       def construct_query_for_ids(id_array)
-        Deprecation.warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
+        Hyrax.deprecator(4).warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
                          "Instead, use 'Hyrax::SolrQueryService.new.with_ids'.")
         ids = id_array.reject(&:blank?)
         return "id:NEVER_USE_THIS_ID" if ids.empty?
@@ -36,7 +36,7 @@ module Hyrax
       #   # => "_query_:\"{!field f=library_id_ssim}123\" AND _query_:\"{!field f=owner_ssim}Fred\""
       # @deprecated
       def construct_query(field_pairs, join_with = default_join_with, type = 'field')
-        Deprecation.warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
+        Hyrax.deprecator(4).warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
                          "Instead, use 'Hyrax::SolrQueryService.new.with_field_pairs'.")
         Hyrax::SolrQueryService.new.with_field_pairs(field_pairs: field_pairs,
                                                      join_with: join_with,
@@ -45,7 +45,7 @@ module Hyrax
 
       # @deprecated
       def default_join_with
-        Deprecation.warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
+        Hyrax.deprecator(4).warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
                          "There will not be a replacement for this method. See Hyrax::SolrQueryService which is replacing this class.")
         ' AND '
       end
@@ -61,7 +61,7 @@ module Hyrax
       #   # => "_query_:\"{!field f=has_model_ssim}Collection\" AND _query_:\"{!field f=library_id_ssim}123\" AND _query_:\"{!field f=owner_ssim}Fred\""
       # @deprecated
       def construct_query_for_model(model, field_pairs, join_with = default_join_with, type = 'field')
-        Deprecation.warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
+        Hyrax.deprecator(4).warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
                          "Instead, use 'Hyrax::SolrQueryService.new.with_model'.")
         field_pairs["has_model_ssim"] = model.to_s
         Hyrax::SolrQueryService.new.with_field_pairs(field_pairs: field_pairs,

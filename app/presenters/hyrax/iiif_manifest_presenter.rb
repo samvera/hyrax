@@ -42,6 +42,14 @@ module Hyrax
     end
 
     ##
+    # Keeps the thumbnail when this is listed in a IIIF Collection.
+    #
+    # @return [Array<String>]
+    def collection_item_properties
+      %w[thumbnail]
+    end
+
+    ##
     # @return [String]
     def description
       Array(super).first || ''
@@ -127,6 +135,19 @@ module Hyrax
           'format' => rendering.mime_type.presence || I18n.t("hyrax.manifest.unknown_mime_text"),
           'label' => I18n.t("hyrax.manifest.download_text") + (rendering.label || '') }
       end
+    end
+
+    ##
+    # The thumbnail shown in search results: its full url and format.
+    #
+    # @return [Hash{String => String}, nil]
+    def thumbnail
+      path = try(:thumbnail_path)
+      return if path.blank? || id.blank?
+
+      url = Addressable::URI.join(manifest_url, path).normalize
+      format = MiniMime.lookup_by_extension(File.extname(url.path).delete('.'))&.content_type
+      { thumbnail_id_key => url.to_s, 'format' => format || 'image/jpeg' }
     end
 
     ##
@@ -251,6 +272,10 @@ module Hyrax
     end
 
     private
+
+    def thumbnail_id_key
+      Hyrax.config.iiif_manifest_factory == ::IIIFManifest::V3::ManifestFactory ? 'id' : '@id'
+    end
 
     def metadata_fields
       Hyrax.config.iiif_metadata_fields
