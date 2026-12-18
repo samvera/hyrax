@@ -1,0 +1,17 @@
+{{- if and .Values.worker.enabled .Values.worker.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "hyrax.fullname" . }}-worker
+  labels:
+    {{- include "hyrax.labels" . | nindent 4 }}
+spec:
+  {{- if hasKey .Values.worker.podDisruptionBudget "minAvailable" }}
+  minAvailable: {{ .Values.worker.podDisruptionBudget.minAvailable }}
+  {{- else }}
+  maxUnavailable: {{ .Values.worker.podDisruptionBudget.maxUnavailable }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "hyrax.workerSelectorLabels" . | nindent 6 }}
+{{- end }}
