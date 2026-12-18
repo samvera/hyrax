@@ -429,7 +429,7 @@ module Hyrax
       def single_item_search_builder
         search_service.search_builder
       end
-      deprecation_deprecate :single_item_search_builder
+      Hyrax.deprecator.deprecate_methods(self, :single_item_search_builder)
 
       def collection_params
         if Hyrax.config.collection_class < ActiveFedora::Base
@@ -446,7 +446,7 @@ module Hyrax
         # TODO: REMOVE in 3.0 - part of deprecation of permission attributes
         permissions = attributes.delete("permissions_attributes")
         return [] unless permissions
-        Deprecation.warn("Passing in permissions_attributes parameter with a new collection is deprecated and support will be removed from Hyrax 3.0. " \
+        Hyrax.deprecator(3).warn("Passing in permissions_attributes parameter with a new collection is deprecated and support will be removed from Hyrax 3.0. " \
                                "Use Hyrax::PermissionTemplate instead to grant Manage, Deposit, or View access.")
         participants = []
         permissions.each do |p|

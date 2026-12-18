@@ -17,8 +17,9 @@ module Hyrax
     Hyrax.logger.debug('Could not find an existing metadata node for file ' \
                        "with id #{file.id}. Initializing a new one")
 
+    # Not disk_path: a StreamFile copies itself to Dir.tmpdir, and nothing here closes it.
     FileMetadata.new(file_identifier: file.id,
-                     original_filename: File.basename(file.disk_path))
+                     original_filename: File.basename(file.id.to_s))
   end
 
   class FileMetadata < Valkyrie::Resource
@@ -223,7 +224,7 @@ module Hyrax
     #
     # @return [#to_s]
     def content
-      Deprecation.warn('This convienince method has been deprecated. ' \
+      Hyrax.deprecator.warn('This convienince method has been deprecated. ' \
                        'Retrieve the file from the storage adapter instead.')
       file.read
     rescue Valkyrie::StorageAdapter::FileNotFound

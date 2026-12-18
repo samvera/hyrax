@@ -92,7 +92,7 @@ module Hyrax
     end
 
     alias universal_viewer? iiif_viewer?
-    deprecation_deprecate universal_viewer?: "use iiif_viewer? instead"
+    Hyrax.deprecator.deprecate_methods(self, universal_viewer?: "use iiif_viewer? instead")
 
     # @return [Symbol] the name of the IIIF viewer partial to render
     # @example A work presenter with a custom iiif viewer
