@@ -56,5 +56,14 @@ RSpec.describe Hyrax::CachingIiifManifestBuilder, :clean_repo do
 
       expect(factory).to have_received(:new).twice
     end
+
+    it 'rebuilds when the thumbnail changes without the version changing' do
+      allow(presenter).to receive(:thumbnail_path).and_return('/assets/work.png')
+      builder.manifest_for(presenter: presenter)
+      allow(presenter).to receive(:thumbnail_path).and_return('/downloads/456?file=thumbnail')
+      builder.manifest_for(presenter: presenter)
+
+      expect(factory).to have_received(:new).twice
+    end
   end
 end

@@ -44,7 +44,7 @@ module Hyrax
       # @raise [RuntimeError] if you attempt to create a default admin set via this mechanism
       # @deprecated
       def call(admin_set:, creating_user:, **kwargs)
-        Deprecation.warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
+        Hyrax.deprecator(4).warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
                          "Warning: This method may hide runtime errors.  " \
                          "Instead, use 'Hyrax::AdminSetCreateService.call!'.  ")
         call!(admin_set: admin_set_resource(admin_set), creating_user: creating_user, **kwargs).present?
@@ -177,7 +177,7 @@ module Hyrax
     # @return [TrueClass, FalseClass] true if it was successful
     # @deprecated
     def create
-      Deprecation.warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
+      Hyrax.deprecator(4).warn("'##{__method__}' will be removed in Hyrax 4.0.  " \
                          "Warning: This method may hide runtime errors.  " \
                          "Instead, use 'Hyrax::AdminSetCreateService.create!'.  ")
       create!.persisted?

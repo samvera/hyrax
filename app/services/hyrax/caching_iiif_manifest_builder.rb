@@ -51,7 +51,7 @@ module Hyrax
     #
     # @return [String]
     def version_for(presenter)
-      presenter.version
+      [presenter.version, presenter.try(:thumbnail_path)].compact.join('/')
     end
   end
 end

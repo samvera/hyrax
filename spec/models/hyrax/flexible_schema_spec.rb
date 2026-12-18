@@ -130,6 +130,32 @@ RSpec.describe Hyrax::FlexibleSchema, :clean_repo, type: :model do
     end
   end
 
+  describe '.multiple_values?' do
+    it 'is false for a cardinality maximum of one' do
+      expect(described_class.multiple_values?('cardinality' => { 'maximum' => 1 })).to be false
+    end
+
+    it 'is true for a cardinality maximum above one' do
+      expect(described_class.multiple_values?('cardinality' => { 'maximum' => 5 })).to be true
+    end
+
+    it 'is true for a cardinality with no maximum' do
+      expect(described_class.multiple_values?('cardinality' => { 'minimum' => 1 })).to be true
+    end
+
+    it 'is false with no data_type, multi_value or cardinality' do
+      expect(described_class.multiple_values?({})).to be false
+    end
+
+    it 'lets data_type win over multi_value' do
+      expect(described_class.multiple_values?('data_type' => 'string', 'multi_value' => true)).to be false
+    end
+
+    it 'lets multi_value win over cardinality' do
+      expect(described_class.multiple_values?('multi_value' => false, 'cardinality' => { 'minimum' => 0 })).to be false
+    end
+  end
+
   describe 'property name resolution' do
     let(:profile_with_names) do
       {
@@ -288,6 +314,20 @@ RSpec.describe Hyrax::FlexibleSchema, :clean_repo, type: :model do
         expect(conflicting_schema).not_to be_valid
         expect(conflicting_schema.errors[:profile]).to include(/Property name 'title' conflicts/)
       end
+    end
+  end
+
+  describe '.reader_name' do
+    it 'uses the property name' do
+      expect(described_class.reader_name('shelf_mark_alt', 'name' => 'shelf_mark')).to eq 'shelf_mark'
+    end
+
+    it 'uses the key when the name is empty' do
+      expect(described_class.reader_name('shelf_mark', 'name' => nil)).to eq 'shelf_mark'
+    end
+
+    it 'uses the key of a compound subproperty' do
+      expect(described_class.reader_name('creator_name', 'name' => 'name', 'available_on' => { 'properties' => ['creator'] })).to eq 'creator_name'
     end
   end
 end

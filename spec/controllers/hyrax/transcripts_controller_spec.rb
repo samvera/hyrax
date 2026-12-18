@@ -41,6 +41,24 @@ RSpec.describe Hyrax::TranscriptsController do
           expect(response.headers['Access-Control-Allow-Origin']).to eq '*'
           expect(response.headers['Content-Disposition']).to include 'inline'
         end
+
+        context 'when the storage adapter returns a stream file' do
+          before do
+            allow(Hyrax.storage_adapter).to receive(:find_by).and_wrap_original do |original, **kwargs|
+              file = original.call(**kwargs)
+              Valkyrie::StorageAdapter::StreamFile.new(id: file.id, io: file.io)
+            end
+          end
+
+          it 'deletes the temp copy once the response body is closed' do
+            get :show, params: { id: transcript.id, file_ext: "vtt" }
+            sent_path = response.stream.to_path
+
+            expect(response.body).to eq file_contents
+            response.to_a.last.close
+            expect(File).not_to exist(sent_path)
+          end
+        end
       end
 
       context 'with a different file type' do

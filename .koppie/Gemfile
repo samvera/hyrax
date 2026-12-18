@@ -8,6 +8,8 @@ else
 end
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
+rails_requirement = ENV['RAILS_GEM_VERSION'] || '8.1'
+
 gem 'bootsnap', '>= 1.1.0', require: false
 gem 'bootstrap', '~> 4.0'
 gem 'bulkrax', '~> 10.0.2'
@@ -39,7 +41,7 @@ gem 'okcomputer'
 gem 'pg', '~> 1.3'
 gem 'puma'
 gem 'rack-mini-profiler', require: ['prepend_net_http_patch']
-gem 'rails', '~> 8.1'
+gem 'rails', "~> #{rails_requirement}"
 gem 'riiif', '~> 2.8'
 gem 'rsolr', '>= 1.0', '< 3'
 gem 'sass-rails', '~> 6.0'

@@ -62,7 +62,7 @@ module Hyrax
     # @param presenter [Hyrax::CollectionPresenter]
     # @param terms [Array<Symbol>,:all] the list of terms to draw
     def present_terms(presenter, terms = :all, &block)
-      Deprecation.warn("the .present_terms is deprecated for removal in Hyrax 4.0.0; " \
+      Hyrax.deprecator(4).warn("the .present_terms is deprecated for removal in Hyrax 4.0.0; " \
                        "use #collection_metadata_label/value instead")
 
       terms = presenter.terms if terms == :all
@@ -121,7 +121,7 @@ module Hyrax
     # @deprecated
     # @return [Boolean]
     def has_collection_search_parameters? # rubocop:disable Naming/PredicateName:
-      Deprecation.warn('use #collection_search_parameters? helper instead')
+      Hyrax.deprecator.warn('use #collection_search_parameters? helper instead')
       collection_search_parameters?
     end
 

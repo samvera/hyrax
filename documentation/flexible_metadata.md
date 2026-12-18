@@ -49,7 +49,7 @@ See the official [Flexible Metadata Documentation](https://samvera.atlassian.net
 
 A property declaration can mark a field as restricted so it is hidden from public visitors. Two flags are supported, each enforcing an independent restriction:
 
-- **`admin_only`** — the field renders on show pages only when the current user has the admin role.
+- **`admin_only`** — the field renders on show pages only when the current user is an admin by `Hyrax::Ability#admin?`, which by default means membership in the admin group.
 - **`editor_only`** — the field renders on show pages only when the current user has CanCan `:edit` ability on the record being viewed. Admins satisfy this by virtue of edit permission on everything, so an `editor_only` field is visible to admins as well as to per-record editors.
 
 Each flag is an independent restrictor. When both are set on the same field, both must pass: the field renders only for users who are admin *and* an editor of the record.
@@ -60,14 +60,22 @@ Restricted fields (declared with either `admin_only` or `editor_only`) are **not
 
 Visibility for restricted fields is enforced on show pages by the `field_visible?` view helper.
 
+### Work JSON
+
+A work's JSON (`/concern/<type>/:id.json`) leaves out the fields that `admin_only` and `editor_only` hide from the current user, by the same rule as the show page. A work keeps the attributes of the profile version it was saved under, so a field is left out when either that version or the current one restricts it. The JSON reads a nested `view: { admin_only: true }` as a restriction too. With flexible metadata on, the show page reads only the top-level and `indexing` flags, so there the JSON can be stricter than the page.
+
 ### `view:`-driven visibility (show page and catalog separately)
 
 Beyond the role flags, a property's `view:` block controls show-page and catalog visibility independently:
 
 - **Show page is opt-in via `view:`.** A property renders on the show page only when it declares a meaningful `view:` block (e.g. `html_dl: true`); a property with no `view:` block is not enrolled in show-page rendering at all (the `display_label` / `admin_only` / `editor_only` keys alone don't count). Within a rendered field, `view: { show_page: false }` hides it from the show page for everyone (the value is still stored and indexed).
-- **`view: { search_results: false }`** drops the property's column from catalog search results, while leaving it on the show page. It suppresses only the search-results column — the property can still be **facetable** (declare `facetable` in `indexing:`).
+- **Search-results columns** are shown for every stored-searchable property unless it sets **`view: { search_results: false }`**, which drops the column while leaving the property on the show page. A property without a column still stays in keyword search and can still be **facetable** (declare `facetable` in `indexing:`). A column the application's `CatalogController` declares itself takes the profile's label and rendering; `search_results: false` leaves it as the `CatalogController` declares it, and the column still shows.
 
-These combine with the role flags: `admin_only` / `editor_only` remove a property from the catalog entirely (column *and* facet) at registration time, whereas `search_results: false` removes only the column.
+These combine with the role flags: `admin_only` / `editor_only` remove a property from the catalog entirely (column, facet *and* keyword search) at registration time, whereas `search_results: false` removes only the column.
+
+#### Separate profile views
+
+The `separate_profile_views` feature, off by default, makes search-results columns opt-in the way the show page is: the profile adds a column for a stored-searchable property only when it declares view options, and `view: { search_results: true }` on its own is enough. A column the application's `CatalogController` declares still shows, with the profile's label and rendering. The search-results options `search_results` and `search_results_truncate` also stop counting toward the show page, so `view: { search_results: true }` gives a property a column without showing it on the show page, and `view: { search_results: false }` on its own keeps it off the show page and adds no column. An admin turns it on under Features, and it takes effect on the next page load, so give the profile's properties the `view:` options they need before turning it on.
 
 ### Declaring the flags
 
@@ -117,7 +125,7 @@ resource_type:
     sources:
       - resource_types
   indexing:
-    - resource_type_tesim   # required for labels in rows and on show pages
+    - resource_type_tesim   # required for labels in rows, on show pages and in keyword search
     - resource_type_sim     # required for the label facet
     - facetable
 ```
@@ -350,6 +358,18 @@ same operation in reverse (`-=`).
 Validators are independent — none depends on another having run, and each reports every problem
 it finds rather than stopping at the first. The list order is the order messages are reported
 in, so an app may reorder it freely.
+
+Two of Hyrax's validators warn about entries that cannot apply as written:
+
+- `PropertyAliasValidator`: show pages read a property by its `name` through one reader, so a
+  property declared under another key, such as `rights_statement_optional` with
+  `name: rights_statement`, must store its values where the property keyed by that name does. It
+  warns when there is no such property, or when the alias differs from it in `indexing:` keys
+  (other than `facetable`, `stored_searchable`, `admin_only` and `editor_only`) or in
+  multiplicity.
+- `ContextClassValidator`: a context is set on an admin set for its works, so a property limited
+  to a context never applies to a collection, admin set or file set. It warns when such a
+  property lists one of those classes.
 
 ## Related features
 
