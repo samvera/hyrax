@@ -60,6 +60,24 @@ RSpec.describe '/_user_util_links.html.erb', type: :view do
     end
   end
 
+  describe "bookmarks link" do
+    before { allow(view).to receive(:user_signed_in?).and_return(false) }
+
+    it "is hidden while bookmarks are off" do
+      render
+      expect(rendered).not_to have_link(id: "bookmarks_nav")
+    end
+
+    it "links to the bookmarks page with a counter when bookmarks are on" do
+      user = FactoryBot.create(:user)
+      allow(view).to receive(:render_bookmarks_control?).and_return(true)
+      allow(view).to receive(:current_or_guest_user).and_return(user)
+      render
+      expect(rendered).to have_link(id: "bookmarks_nav", href: "/bookmarks")
+      expect(rendered).to have_selector("#bookmarks_nav [data-role=bookmark-counter]", text: "0")
+    end
+  end
+
   context 'not signed in' do
     before do
       allow(view).to receive(:user_signed_in?).and_return(false)

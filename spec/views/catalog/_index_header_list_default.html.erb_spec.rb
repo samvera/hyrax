@@ -61,4 +61,29 @@ RSpec.describe 'catalog/_index_header_list_default', type: :view do
       expect(rendered).to include badge
     end
   end
+
+  describe 'bookmark control' do
+    let(:attributes) { { 'id' => 'wk1', 'title_tesim' => ['A Work'], 'has_model_ssim' => ['GenericWork'] } }
+
+    context 'when bookmarks are off' do
+      it 'leaves it out' do
+        render 'catalog/index_header_list_default', document: document
+
+        expect(rendered).not_to have_css('.bookmark-toggle')
+      end
+    end
+
+    context 'when bookmarks are on' do
+      before do
+        allow(controller).to receive(:render_bookmarks_control?).and_return(true)
+        allow(view).to receive_messages(current_or_guest_user: build(:user), bookmarked?: false)
+      end
+
+      it 'renders it beside the title' do
+        render 'catalog/index_header_list_default', document: document
+
+        expect(rendered).to have_css('.search-results-title-row .index-document-functions form.bookmark-toggle[data-doc-id="wk1"]')
+      end
+    end
+  end
 end
