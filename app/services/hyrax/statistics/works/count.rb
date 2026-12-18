@@ -48,8 +48,8 @@ module Hyrax
         end
 
         def works_query
-          models = Hyrax::ModelRegistry.work_rdf_representations.map { |model| "\"#{model}\"" }.join(' OR ')
-          query = "has_model_ssim:(#{models})"
+          models = Hyrax::ModelRegistry.work_rdf_representations.join(',')
+          query = Hyrax::SolrQueryService.new.with_field_pairs(field_pairs: { has_model_ssim: models }, type: 'terms').build
           query += " AND #{query_service.build_date_query(start_date, end_date)}" if start_date.present?
           query
         end

@@ -19,8 +19,8 @@ module Hyrax
       private
 
       def new_counts(end_date)
-        names = models.map { |model| "\"#{model}\"" }.join(' OR ')
-        Hyrax::SolrService.count_by_date("has_model_ssim:(#{names})", from: @x_min, to: end_date, every: @delta_x.days).values
+        query = Hyrax::SolrQueryService.new.with_field_pairs(field_pairs: { has_model_ssim: models.join(',') }, type: 'terms').build
+        Hyrax::SolrService.count_by_date(query, from: @x_min, to: end_date, every: @delta_x.days).values
       end
 
       # @return [Array<String>] has_model_ssim values
