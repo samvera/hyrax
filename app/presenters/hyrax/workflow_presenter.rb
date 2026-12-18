@@ -43,9 +43,10 @@ module Hyrax
     end
 
     def sipity_entity
-      Sipity::Entity(solr_document)
+      return @sipity_entity if defined?(@sipity_entity)
+      @sipity_entity = Sipity::Entity(solr_document)
     rescue Sipity::ConversionError
-      nil
+      @sipity_entity = nil
     end
   end
 end
