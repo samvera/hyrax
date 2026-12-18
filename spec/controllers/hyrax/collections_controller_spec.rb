@@ -54,6 +54,17 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
         expect(assigns[:subcollection_count]).to eq(2)
       end
 
+      context "with the gallery view" do
+        render_views
+
+        it "leaves the bookmark control off each work, as the catalog's gallery does" do
+          get :show, params: { id: collection, view: 'gallery' }
+
+          expect(response.body).to include('documents-gallery')
+          expect(response.body).not_to include('bookmark-toggle')
+        end
+      end
+
       context "and searching" do
         it "returns some works and subcollections" do
           # "/collections/4m90dv529?utf8=%E2%9C%93&cq=King+Louie&sort="

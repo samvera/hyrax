@@ -37,7 +37,7 @@ SUMMARY
   spec.add_dependency 'active-fedora', '~> 15.0'
   spec.add_dependency 'almond-rails', '~> 0.1'
   spec.add_dependency 'awesome_nested_set', '~> 3.1'
-  spec.add_dependency 'blacklight', '~> 7.42'
+  spec.add_dependency 'blacklight', '~> 7.43', '>= 7.43.3'
   spec.add_dependency 'blacklight_dynamic_sitemap', '~> 1.0'
   spec.add_dependency 'blacklight-gallery', '~> 4.6.4'
   spec.add_dependency 'breadcrumbs_on_rails', '~> 3.0'

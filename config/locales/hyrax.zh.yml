@@ -1454,6 +1454,14 @@ zh:
         warnings:
           config_disabled: "m3 配置文件声明了 `redirects` 属性，但 Hyrax.config.redirects_enabled? 为 false；该属性将被忽略"
           flipflop_disabled: "m3 配置文件声明了 `redirects` 属性，但 :redirects 功能标志已关闭；该属性将被忽略"
+      context_class_validator:
+        warnings:
+          never_in_context: "m3 配置文件的 `%{property}` 属性仅限于某个上下文，但可用于 %{classes}；上下文是在管理集上为其作品设置的，因此收藏和管理集页面会忽略此属性，而文件集永远不会获得上下文。"
+      property_alias_validator:
+        warnings:
+          different_index_keys: "m3 配置文件的 `%{property}` 属性名称为 `%{name}`，但索引到 %{keys}，而不是 `%{name}` 的 Solr 键；显示页面从后者的键读取 `%{name}`，因此存储在此处的值可能不会显示。"
+          different_multiplicity: "m3 配置文件的 `%{property}` 属性名称为 `%{name}`，但在是否包含多个值方面与 `%{name}` 不同；显示页面以同一种方式读取两者的 `%{name}`。"
+          missing_primary: "m3 配置文件的 `%{property}` 属性名称为 `%{name}`，但配置文件中没有键为 `%{name}` 的属性可供其覆盖。"
       sort_properties_validator:
         warnings:
           message: "%{property} 必须在 %{classes} 上定义才能支持该属性的排序，除非您已在其他字段上索引了 %{property}_ssi。"

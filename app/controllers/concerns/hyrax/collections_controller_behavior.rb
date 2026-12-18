@@ -49,6 +49,14 @@ module Hyrax
       action_name == 'show' ? @presenter : @collection
     end
 
+    # Blacklight asks the controller rendering the page, not the catalog its
+    # configuration is copied from, whether to show a bookmark control. Answer
+    # as Hyrax's generated CatalogController does, so a collection's gallery
+    # matches the catalog's.
+    def render_bookmarks_control?
+      false
+    end
+
     private
 
     def presenter
