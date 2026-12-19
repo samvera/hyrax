@@ -49,7 +49,7 @@ spec:
               solrcloud-assign-configset.sh
         {{- end }}
         {{- if .Values.dbPreSetupInitContainer }}
-        {{- toYaml .Values.dbPreSetupInitContainer | nindent 8 }}
+        {{- include "hyrax.tplvalues.render" (dict "value" .Values.dbPreSetupInitContainer "context" $) | nindent 8 }}
         {{- end }}
         {{- if not .Values.skipDbMigrateSeed }}
         - name: db-setup
@@ -65,7 +65,7 @@ spec:
                 name: {{ .Values.solrExistingSecret }}
             {{- end }}
             {{- with .Values.extraEnvFrom }}
-              {{- toYaml . | nindent 12 }}
+              {{- include "hyrax.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}
             {{- end }}
           env:
             {{- if .Values.extraEnvVars }}
@@ -77,7 +77,7 @@ spec:
             - db-migrate-seed.sh
         {{- end }}
         {{- if .Values.extraInitContainers }}
-        {{- toYaml .Values.extraInitContainers | nindent 8 }}
+        {{- include "hyrax.tplvalues.render" (dict "value" .Values.extraInitContainers "context" $) | nindent 8 }}
         {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -102,7 +102,7 @@ spec:
                 name: {{ .Values.solrExistingSecret }}
             {{- end }}
             {{- with .Values.extraEnvFrom }}
-              {{- toYaml . | nindent 12 }}
+              {{- include "hyrax.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}
             {{- end }}
           env:
             {{- if .Values.extraEnvVars }}

@@ -38,6 +38,16 @@
     }
 }
 
+.documents-gallery,
+.documents-masonry {
+  .document-title-heading,
+  .index-document-functions {
+    flex: 0 0 100%;
+    max-width: 100%;
+    padding-left: 0;
+  }
+}
+
 .documents-masonry {
   list-style-type: none;
 

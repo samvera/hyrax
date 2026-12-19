@@ -37,7 +37,7 @@ SUMMARY
   spec.add_dependency 'active-fedora', '~> 15.0'
   spec.add_dependency 'almond-rails', '~> 0.1'
   spec.add_dependency 'awesome_nested_set', '~> 3.1'
-  spec.add_dependency 'blacklight', '~> 7.42'
+  spec.add_dependency 'blacklight', '~> 7.43', '>= 7.43.3'
   spec.add_dependency 'blacklight_dynamic_sitemap', '~> 1.0'
   spec.add_dependency 'blacklight-gallery', '~> 4.6.4'
   spec.add_dependency 'breadcrumbs_on_rails', '~> 3.0'
@@ -63,7 +63,7 @@ SUMMARY
   spec.add_dependency 'hydra-file_characterization', '~> 1.1'
   spec.add_dependency 'hydra-head', '~> 13.0'
   spec.add_dependency 'hydra-works', '>= 0.16'
-  spec.add_dependency 'iiif_manifest', '>= 0.3', '< 2.0'
+  spec.add_dependency 'iiif_manifest', '>= 1.8', '< 2.0'
   spec.add_dependency 'json-schema' # for Arkivo
   spec.add_dependency 'json_schemer' # Required for m3 schema validation
   spec.add_dependency 'legato', '~> 0.3'
@@ -93,6 +93,7 @@ SUMMARY
   spec.add_dependency 'sass-rails', '~> 6.0'
   spec.add_dependency 'select2-rails', '~> 3.5'
   spec.add_dependency 'language_list'
+  spec.add_dependency 'order_already', '~> 0.3.2'
 
   spec.add_development_dependency "capybara", '~> 3.29'
   spec.add_development_dependency 'capybara-screenshot', '~> 1.0'
