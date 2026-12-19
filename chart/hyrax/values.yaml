@@ -267,6 +267,11 @@ worker:
   #     - name: QUEUES
   #       value: auxiliary
 
+  podDisruptionBudget:
+    enabled: false
+    maxUnavailable: 1
+    # minAvailable: 1
+
 fcrepo:
   enabled: true
   servicePort: 8080
@@ -416,6 +421,12 @@ autoscaling:
   maxReplicas: 10
   targetCPUUtilizationPercentage: 70
   # targetMemoryUtilizationPercentage: 80
+
+# PodDisruptionBudget for the web Deployment; set minAvailable instead to use that.
+podDisruptionBudget:
+  enabled: false
+  maxUnavailable: 1
+  # minAvailable: 1
 
 global:
   # These global postgresql values are used by the fcrepo chart
