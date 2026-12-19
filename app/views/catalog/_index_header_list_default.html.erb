@@ -1,9 +1,10 @@
-<div class="search-results-title-row col-12 d-flex flex-row align-items-center pb-2">
+<div class="search-results-title-row col-12 d-flex flex-row flex-wrap align-items-center pb-2">
   <% if document.collection? %>
     <h3 class="search-result-title"><%= link_to document.title_or_label, [hyrax, document] %></h3>
     <%= Hyrax::CollectionPresenter.new(document, current_ability).collection_type_badge %>
   <% else %>
     <h3 class="search-result-title"><%= link_to document.title_or_label, document %></h3>
   <% end %>
+  <%= render_index_doc_actions document, wrapping_class: "index-document-functions ml-auto pl-3" %>
 </div>
 

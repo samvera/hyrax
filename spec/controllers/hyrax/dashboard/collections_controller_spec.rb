@@ -642,6 +642,19 @@ RSpec.describe Hyrax::Dashboard::CollectionsController, :clean_repo do
             expect(assigns[:subcollection_count]).to eq(2)
           end
 
+          context "after choosing gallery view in a catalog search" do
+            render_views
+
+            before { session[:preferred_view] = 'gallery' }
+
+            it "renders the members in a gallery" do
+              get :show, params: { id: collection }
+
+              expect(response).to be_successful
+              expect(response.body).to include('documents-gallery')
+            end
+          end
+
           context "and searching" do
             it "returns some works and collections" do
               # "/dashboard/collections/4m90dv529?utf8=%E2%9C%93&cq=King+Louie&sort="

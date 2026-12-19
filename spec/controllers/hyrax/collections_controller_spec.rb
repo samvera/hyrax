@@ -57,11 +57,25 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
       context "with the gallery view" do
         render_views
 
-        it "leaves the bookmark control off each work, as the catalog's gallery does" do
-          get :show, params: { id: collection, view: 'gallery' }
+        context "when bookmarks are off" do
+          before { allow(Flipflop).to receive(:bookmarks?).and_return(false) }
 
-          expect(response.body).to include('documents-gallery')
-          expect(response.body).not_to include('bookmark-toggle')
+          it "leaves the bookmark control off each work" do
+            get :show, params: { id: collection, view: 'gallery' }
+
+            expect(response.body).to include('documents-gallery')
+            expect(response.body).not_to include('bookmark-toggle')
+          end
+        end
+
+        context "when bookmarks are on" do
+          before { allow(Flipflop).to receive(:bookmarks?).and_return(true) }
+
+          it "puts a bookmark control on each work" do
+            get :show, params: { id: collection, view: 'gallery' }
+
+            expect(response.body).to include('bookmark-toggle')
+          end
         end
       end
 
@@ -143,6 +157,90 @@ RSpec.describe Hyrax::CollectionsController, clean_repo: true do
         expect(controller).to receive(:add_breadcrumb).with('My collection', collection_path(collection.id), { "aria-current" => "page" })
         get :show, params: { id: collection }
         expect(response).to be_successful
+      end
+    end
+  end
+
+  describe "#manifest" do
+    let(:manifest) { JSON.parse(response.body) }
+    let(:factory) { IIIFManifest::ManifestFactory }
+    let(:member_ids) do
+      manifest.values_at('items', 'manifests', 'collections').flatten.compact.map { |member| member['id'] || member['@id'] }
+    end
+
+    before do
+      allow(Hyrax.config).to receive(:iiif_manifest_factory).and_return(factory)
+      Hyrax::Collections::CollectionMemberService.add_members(collection_id: collection.id,
+                                                              new_members: [asset1, asset4],
+                                                              user: user)
+    end
+
+    context "when signed in" do
+      before { sign_in user }
+
+      context "with v2" do
+        let(:factory) { IIIFManifest::ManifestFactory }
+
+        it "lists works under manifests and subcollections under collections" do
+          get :manifest, params: { id: collection, format: :json }
+
+          expect(response).to be_successful
+          expect(response.headers['Access-Control-Allow-Origin']).to eq '*'
+          expect(manifest).to include('@type' => 'sc:Collection', 'label' => 'My collection')
+          expect(manifest['manifests'].map { |member| member['@id'] }).to contain_exactly(a_string_including(asset1.id.to_s))
+          expect(manifest['collections'].map { |member| member['@id'] }).to contain_exactly(a_string_including(asset4.id.to_s))
+        end
+      end
+
+      context "with v3" do
+        let(:factory) { IIIFManifest::V3::ManifestFactory }
+
+        it "lists works as manifests and subcollections as collections under items" do
+          get :manifest, params: { id: collection, format: :json }
+
+          expect(response).to be_successful
+          expect(response.headers['Access-Control-Allow-Origin']).to eq '*'
+          expect(manifest).to include('type' => 'Collection', 'label' => { 'none' => ['My collection'] })
+          expect(manifest['items'].map { |member| [member['type'], member['id']] })
+            .to contain_exactly(['Manifest', a_string_including(asset1.id.to_s)], ['Collection', a_string_including(asset4.id.to_s)])
+        end
+      end
+
+      context "with more members than one Solr request returns" do
+        before { allow(Hyrax.config).to receive(:solr_rows_per_request).and_return(1) }
+
+        it "pages through all of them" do
+          get :manifest, params: { id: collection, format: :json }
+
+          expect(member_ids).to contain_exactly(a_string_including(asset1.id.to_s), a_string_including(asset4.id.to_s))
+        end
+      end
+    end
+
+    context "not signed in" do
+      let(:public_work) { FactoryBot.valkyrie_create(:monograph, :public, title: ["Public asset"]) }
+
+      before do
+        Hyrax::Collections::CollectionMemberService.add_members(collection_id: collection.id,
+                                                                new_members: [public_work],
+                                                                user: user)
+      end
+
+      it "lists only the public members" do
+        get :manifest, params: { id: collection, format: :json }
+
+        expect(response).to be_successful
+        expect(member_ids).to contain_exactly(a_string_including(public_work.id.to_s))
+      end
+    end
+
+    context "with a collection the user cannot see" do
+      let(:collection) { FactoryBot.valkyrie_create(:hyrax_collection, title: ["Private collection"]) }
+
+      it "denies access" do
+        get :manifest, params: { id: collection, format: :json }
+
+        expect(response).to have_http_status(:unauthorized)
       end
     end
   end

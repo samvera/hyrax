@@ -50,7 +50,7 @@ module Hyrax
       private
 
       def create_workflow_entity!
-        entity = Sipity::Entity.find_by(proxy_for_global_id: Hyrax::GlobalID(work).to_s)
+        entity = Sipity::Entity.for_global_id(Hyrax::GlobalID(work), resource: work)
         entity || Sipity::Entity.create!(proxy_for_global_id: Hyrax::GlobalID(work).to_s,
                                          workflow: workflow_for(work),
                                          workflow_state: nil)

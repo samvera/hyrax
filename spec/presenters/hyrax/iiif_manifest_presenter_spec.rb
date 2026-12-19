@@ -650,6 +650,102 @@ RSpec.describe Hyrax::IiifManifestPresenter, :clean_repo do
     end
   end
 
+  describe '#thumbnail' do
+    let(:work) do
+      SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/downloads/fs1?file=thumbnail')
+    end
+
+    before { presenter.hostname = 'http://example.com' }
+
+    it 'is the full url and format of the thumbnail shown in search results' do
+      expect(presenter.thumbnail)
+        .to eq('@id' => 'http://example.com/downloads/fs1?file=thumbnail', 'format' => 'image/jpeg')
+    end
+
+    context 'with v3' do
+      before do
+        allow(Hyrax.config).to receive(:iiif_manifest_factory).and_return(IIIFManifest::V3::ManifestFactory)
+      end
+
+      it 'gives the url as id' do
+        expect(presenter.thumbnail)
+          .to eq('id' => 'http://example.com/downloads/fs1?file=thumbnail', 'format' => 'image/jpeg')
+      end
+
+      it 'keeps the format in the manifest' do
+        manifest = Hyrax::ManifestBuilderService.new(iiif_manifest_factory: IIIFManifest::V3::ManifestFactory)
+                                                .manifest_for(presenter: presenter)
+
+        expect(manifest['thumbnail'])
+          .to contain_exactly('id' => 'http://example.com/downloads/fs1?file=thumbnail', 'type' => 'Image', 'format' => 'image/jpeg')
+      end
+    end
+
+    context 'when built as v3 under a v2 configuration, as for A/V' do
+      before do
+        allow(Hyrax.config).to receive(:iiif_manifest_factory).and_return(IIIFManifest::ManifestFactory)
+      end
+
+      it 'leaves the thumbnail to the first canvas' do
+        manifest = Hyrax::ManifestBuilderService.new(iiif_manifest_factory: IIIFManifest::V3::ManifestFactory)
+                                                .manifest_for(presenter: presenter)
+
+        expect(manifest).not_to have_key('thumbnail')
+      end
+    end
+
+    context 'with characters a url cannot hold' do
+      let(:work) do
+        SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/branding/1/thumbnail/my logo é%20.png')
+      end
+
+      it 'escapes them, leaving escapes already there' do
+        expect(presenter.thumbnail)
+          .to eq('@id' => 'http://example.com/branding/1/thumbnail/my%20logo%20%C3%A9%20.png', 'format' => 'image/png')
+      end
+    end
+
+    context 'with a default icon' do
+      let(:work) do
+        SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/assets/work-0123abc.png')
+      end
+
+      it 'produces the correct format' do
+        expect(presenter.thumbnail).to include('format' => 'image/png')
+      end
+    end
+
+    context 'with an uploaded webp' do
+      let(:work) do
+        SolrDocument.new(id: 'work1', has_model_ssim: ['Monograph'], thumbnail_path_ss: '/branding/1/thumbnail/logo.webp')
+      end
+
+      it 'produces the correct format' do
+        expect(presenter.thumbnail).to include('format' => 'image/webp')
+      end
+    end
+
+    context 'with a hostname without a scheme' do
+      before { presenter.hostname = 'example.com' }
+
+      it 'still gives a full url' do
+        expect(presenter.thumbnail).to include('@id' => 'http://example.com/downloads/fs1?file=thumbnail')
+      end
+    end
+
+    context 'with a work resource' do
+      let(:work) { valkyrie_create(:monograph) }
+
+      it { expect(presenter.thumbnail).to be_nil }
+    end
+  end
+
+  describe '#collection_item_properties' do
+    it 'keeps the thumbnail when listed in a collection' do
+      expect(presenter.collection_item_properties).to eq %w[thumbnail]
+    end
+  end
+
   describe '#work_presenters' do
     it('is empty') { expect(presenter.work_presenters).to be_empty }
 

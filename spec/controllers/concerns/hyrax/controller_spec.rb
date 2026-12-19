@@ -42,4 +42,23 @@ RSpec.describe Hyrax::Controller, type: :controller do
       end
     end
   end
+
+  describe "#render_bookmarks_control?" do
+    context "when bookmarks are off" do
+      before { allow(Flipflop).to receive(:bookmarks?).and_return(false) }
+
+      it "is false" do
+        expect(controller.view_context.render_bookmarks_control?).to be false
+      end
+    end
+
+    context "when bookmarks are on" do
+      before { allow(Flipflop).to receive(:bookmarks?).and_return(true) }
+
+      it "defers to Blacklight" do
+        sign_in FactoryBot.create(:user)
+        expect(controller.view_context.render_bookmarks_control?).to be true
+      end
+    end
+  end
 end
