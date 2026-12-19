@@ -1,0 +1,179 @@
+renders a fully configured worker unchanged:
+  1: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      labels:
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: hyrax
+        app.kubernetes.io/version: 0.0.0
+        helm.sh/chart: hyrax-0.0.0
+      name: RELEASE-NAME-hyrax-worker
+    spec:
+      replicas: 3
+      selector:
+        matchLabels:
+          app.kubernetes.io/instance: RELEASE-NAME
+          app.kubernetes.io/name: hyrax-worker
+      template:
+        metadata:
+          annotations:
+            example.com/annotation: "yes"
+          labels:
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: hyrax-worker
+        spec:
+          affinity:
+            podAntiAffinity: {}
+          containers:
+            - env:
+                - name: SHARED
+                  value: RELEASE-NAME
+              envFrom:
+                - configMapRef:
+                    name: RELEASE-NAME-hyrax-env
+                - secretRef:
+                    name: RELEASE-NAME-hyrax
+                - secretRef:
+                    name: solr-secret
+                - configMapRef:
+                    name: extra
+              image: ghcr.io/samvera/hyrax/dassie-worker:0.0.0
+              imagePullPolicy: IfNotPresent
+              name: hyrax-worker
+              readinessProbe:
+                exec:
+                  command:
+                    - cat
+                    - /tmp/ready
+                failureThreshold: 10
+                initialDelaySeconds: 10
+                periodSeconds: 2
+                successThreshold: 2
+                timeoutSeconds: 1
+              resources:
+                requests:
+                  cpu: 500m
+              securityContext: null
+              volumeMounts:
+                - mountPath: /app/samvera/derivatives
+                  name: derivatives
+                - mountPath: /app/samvera/file_cache
+                  name: uploads
+                  subPath: file_cache
+                - mountPath: /app/samvera/uploads
+                  name: uploads
+                  subPath: uploads
+                - mountPath: /app/samvera/hyrax-webapp
+                  name: application
+                - mountPath: /scratch
+                  name: scratch
+          imagePullSecrets:
+            - name: registry
+          initContainers:
+            - command:
+                - sh
+                - -c
+                - service-wait.sh "$REDIS_HOST:6379"
+              env:
+                - name: SHARED
+                  value: RELEASE-NAME
+              envFrom:
+                - configMapRef:
+                    name: RELEASE-NAME-hyrax-env
+                - secretRef:
+                    name: RELEASE-NAME-hyrax
+              image: ghcr.io/samvera/hyrax/dassie-worker:0.0.0
+              imagePullPolicy: IfNotPresent
+              name: service-wait
+            - image: busybox
+              name: init
+          nodeSelector:
+            pool: workers
+          securityContext: {}
+          serviceAccountName: RELEASE-NAME-hyrax
+          terminationGracePeriodSeconds: 600
+          tolerations:
+            - key: workers
+              operator: Exists
+          volumes:
+            - name: derivatives
+              persistentVolumeClaim:
+                claimName: derivatives-claim
+            - name: uploads
+              persistentVolumeClaim:
+                claimName: RELEASE-NAME-hyrax-uploads
+            - name: application
+              persistentVolumeClaim:
+                claimName: app-claim
+            - emptyDir: {}
+              name: scratch
+renders the default worker unchanged:
+  1: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      labels:
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: hyrax
+        app.kubernetes.io/version: 0.0.0
+        helm.sh/chart: hyrax-0.0.0
+      name: RELEASE-NAME-hyrax-worker
+    spec:
+      replicas: 3
+      selector:
+        matchLabels:
+          app.kubernetes.io/instance: RELEASE-NAME
+          app.kubernetes.io/name: hyrax-worker
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: hyrax-worker
+        spec:
+          containers:
+            - env: null
+              envFrom:
+                - configMapRef:
+                    name: RELEASE-NAME-hyrax-env
+                - secretRef:
+                    name: RELEASE-NAME-hyrax
+              image: ghcr.io/samvera/hyrax/dassie-worker:0.0.0
+              imagePullPolicy: IfNotPresent
+              name: hyrax-worker
+              resources: {}
+              securityContext: null
+              volumeMounts:
+                - mountPath: /app/samvera/derivatives
+                  name: derivatives
+                - mountPath: /app/samvera/file_cache
+                  name: uploads
+                  subPath: file_cache
+                - mountPath: /app/samvera/uploads
+                  name: uploads
+                  subPath: uploads
+          initContainers:
+            - command:
+                - sh
+                - -c
+                - service-wait.sh "$REDIS_HOST:6379"
+              env: null
+              envFrom:
+                - configMapRef:
+                    name: RELEASE-NAME-hyrax-env
+                - secretRef:
+                    name: RELEASE-NAME-hyrax
+              image: ghcr.io/samvera/hyrax/dassie-worker:0.0.0
+              imagePullPolicy: IfNotPresent
+              name: service-wait
+          securityContext: {}
+          serviceAccountName: RELEASE-NAME-hyrax
+          volumes:
+            - name: derivatives
+              persistentVolumeClaim:
+                claimName: RELEASE-NAME-hyrax-derivatives
+            - name: uploads
+              persistentVolumeClaim:
+                claimName: RELEASE-NAME-hyrax-uploads
