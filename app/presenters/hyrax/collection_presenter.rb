@@ -253,6 +253,12 @@ module Hyrax
       "/" + banner.local_path.split("/")[-4..-1].join("/") if banner
     end
 
+    # @return [Boolean] true unless the collection has a thumbnail of its own
+    #   rather than the image Hyrax shows for every collection without one
+    def default_thumbnail?
+      thumbnail_path.blank? || undigested_asset_path(thumbnail_path) == undigested_asset_path(Hyrax::CollectionThumbnailPathService.default_image)
+    end
+
     def logo_record
       CollectionBrandingInfo.where(collection_id: id, role: "logo")
                             .select(:local_path, :alt_text, :target_url).map do |logo|
@@ -307,6 +313,12 @@ module Hyrax
     end
 
     private
+
+    # The path indexed with a collection keeps the asset host and digest of
+    # the deploy that indexed it, which a later deploy's path no longer shares.
+    def undigested_asset_path(path)
+      path.to_s.sub(%r{\A(?:[a-z][a-z0-9+.-]*:)?//[^/]+}i, '').sub(/-\h{8,}(?=\.\w+\z)/, '')
+    end
 
     def define_dynamic_methods
       profile_properties.each do |name, details|

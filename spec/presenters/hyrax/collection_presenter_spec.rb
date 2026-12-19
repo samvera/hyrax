@@ -249,6 +249,40 @@ RSpec.describe Hyrax::CollectionPresenter do
     end
   end
 
+  describe '#default_thumbnail?' do
+    it 'is true when the collection has no thumbnail path' do
+      allow(presenter).to receive(:thumbnail_path).and_return(nil)
+
+      expect(presenter).to be_default_thumbnail
+    end
+
+    it "is true when the thumbnail path is Hyrax's default collection image" do
+      allow(presenter).to receive(:thumbnail_path).and_return(Hyrax::CollectionThumbnailPathService.default_image)
+
+      expect(presenter).to be_default_thumbnail
+    end
+
+    it "is true when the thumbnail path is Hyrax's default collection image indexed under another asset digest and host" do
+      indexed = "https://assets.example.com#{Hyrax::CollectionThumbnailPathService.default_image.sub(/(-\h+)?\.png\z/, '-0123456789abcdef.png')}"
+      allow(presenter).to receive(:thumbnail_path).and_return(indexed)
+
+      expect(presenter).to be_default_thumbnail
+    end
+
+    it "is true when the thumbnail path is Hyrax's default collection image indexed under a protocol-relative asset host" do
+      indexed = "//assets.example.com#{Hyrax::CollectionThumbnailPathService.default_image.sub(/(-\h+)?\.png\z/, '-0123456789abcdef.png')}"
+      allow(presenter).to receive(:thumbnail_path).and_return(indexed)
+
+      expect(presenter).to be_default_thumbnail
+    end
+
+    it 'is false when the collection has its own thumbnail' do
+      allow(presenter).to receive(:thumbnail_path).and_return('/downloads/abc123?file=thumbnail')
+
+      expect(presenter).not_to be_default_thumbnail
+    end
+  end
+
   describe '#managed_access' do
     context 'when manager' do
       before do

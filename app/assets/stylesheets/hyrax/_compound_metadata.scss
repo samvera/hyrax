@@ -1,10 +1,10 @@
 // Compound metadata display on work and collection show pages.
 // See documentation/compound_fields.md.
 //
-// `!important` throughout: the collection metadata area styles nested divs with
-// a descendant selector (`.hyc-metadata div { display: flex; border-bottom }`
-// in _collections.scss) that would otherwise turn each entry into a bordered
-// flex row. These rules override it regardless of source order.
+// `!important` throughout: an app's stylesheet may style the collection
+// metadata rows with a descendant selector such as `.hyc-metadata div`, which
+// would otherwise turn each entry into a bordered flex row. These rules hold
+// regardless of source order.
 .hyrax-compound-values {
   display: block !important;
   flex-direction: column;

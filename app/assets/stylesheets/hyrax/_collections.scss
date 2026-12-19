@@ -587,6 +587,23 @@ button.branding-banner-remove:hover {
   padding: 0 1em 0 2em;
   text-align: justify;
   text-justify: kashida;
+
+  .hyc-metadata {
+    margin-top: 1.5em;
+    padding: 0;
+    text-align: left;
+
+    dt {
+      flex-basis: 12em;
+      overflow-wrap: anywhere;
+      padding-right: 1em;
+    }
+  }
+}
+
+.hyc-media {
+  padding-left: 1em;
+  padding-right: 2em;
 }
 
 .hyc-metadata {
@@ -601,29 +618,29 @@ button.branding-banner-remove:hover {
   dl {
     border-top: 1px solid #ddd;
     width: 100%;
-  }
 
-  div {
-    border-bottom: 1px solid #ddd;
-    display: flex;
-    padding: 3px;
+    > div {
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      padding: 0.5em 3px;
 
-    dt {
-      flex-basis: 115px;
-      // Hold the label column fixed so every value column (dd) starts at the
-      // same x; otherwise a long unbreakable value (e.g. a URL link) shrinks
-      // this column and shifts the value left.
-      flex-shrink: 0;
-      font-weight: bold;
+      > dt {
+        flex-basis: 115px;
+        // Hold the label column fixed so every value column (dd) starts at the
+        // same x; otherwise a long unbreakable value (e.g. a URL link) shrinks
+        // this column and shifts the value left.
+        flex-shrink: 0;
+        font-weight: bold;
+      }
+
+      > dd {
+        flex-basis: auto;
+        margin-bottom: 0;
+        // Let the value column shrink to its flex space so long URLs wrap within
+        // it rather than forcing the row wider.
+        min-width: 0;
+      }
     }
-
-    dd {
-      flex-basis: auto;
-      // Let the value column shrink to its flex space so long URLs wrap within
-      // it rather than forcing the row wider.
-      min-width: 0;
-    }
-
   }
 
 }

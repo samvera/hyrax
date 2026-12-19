@@ -17,7 +17,7 @@ RSpec.describe 'hyrax/collections/show.html.erb', type: :view do
     allow(view).to receive(:can?).with(:destroy, document).and_return(false)
     allow(presenter).to receive(:collection_type_is_nestable?).and_return(true)
     allow(presenter).to receive(:total_items).and_return(0)
-    allow(presenter).to receive(:total_viewable_items).and_return(0)
+    allow(presenter).to receive(:total_viewable_items).and_return(2)
     allow(presenter).to receive(:banner_file).and_return("banner.gif")
     allow(presenter).to receive(:logo_record).and_return([{ linkurl: "logo link url", alttext: "logo alt text", file_location: "logo.gif" }])
     assign(:subcollection_count, 0)
@@ -36,15 +36,45 @@ RSpec.describe 'hyrax/collections/show.html.erb', type: :view do
     stub_template 'hyrax/collections/_document_list.html.erb' => 'document list'
     stub_template 'hyrax/collections/_paginate.html.erb' => 'paginate'
     stub_template 'hyrax/collections/_media_display.html.erb' => '<span class="fa fa-cubes collection-icon-search"></span>'
-    render
   end
 
   it 'draws the page' do
+    render
+
     expect(rendered).to have_content('Make Collections Great Again')
     expect(rendered).to have_content('Collection Details')
     expect(rendered).to have_css('div.hyc-banner')
     expect(rendered).to have_css('div.hyc-description')
     expect(rendered).to have_css('div.hyc-metadata')
     expect(rendered).to have_css('div.hyc-logos')
+  end
+
+  it 'shows the item count once' do
+    render
+
+    expect(Capybara.string(rendered).find('.hyc-item-count').text.squish).to eq '2 Items'
+  end
+
+  it 'lists the details under the description, across the page, when the collection has no thumbnail' do
+    render
+
+    expect(rendered).to have_css('div.col-md-12.hyc-description div.hyc-metadata dl')
+    expect(rendered).not_to have_css('.collection-icon-search')
+  end
+
+  it "lists the details across the page when the collection's thumbnail is the default image" do
+    allow(presenter).to receive(:thumbnail_path).and_return(Hyrax::CollectionThumbnailPathService.default_image)
+    render
+
+    expect(rendered).to have_css('div.col-md-12.hyc-description div.hyc-metadata dl')
+    expect(rendered).not_to have_css('.collection-icon-search')
+  end
+
+  it 'lists the details under the description, beside the thumbnail, when the collection has one' do
+    allow(presenter).to receive(:thumbnail_path).and_return('/thumbnail.png')
+    render
+
+    expect(rendered).to have_css('div.col-md-8.hyc-description div.hyc-metadata dl')
+    expect(rendered).to have_css('div.col-md-4 .collection-icon-search')
   end
 end
