@@ -289,6 +289,52 @@ RSpec.describe Hyrax::SolrService do
     end
   end
 
+  describe "#count_by_date", :clean_repo do
+    def solr_doc(id, created, model: 'Monograph')
+      { id: id, has_model_ssim: [model], system_create_dtsi: created }
+    end
+
+    before do
+      allow(Hyrax).to receive(:index_adapter).and_call_original
+      docs = Array.new(12) { |i| solr_doc("day-one-#{i}", '2026-03-01T12:00:00Z') }
+      docs << solr_doc('too-early', '2026-02-28T23:59:59Z')
+      docs << solr_doc('start-of-day-three', '2026-03-03T00:00:00Z')
+      docs << solr_doc('too-late', '2026-03-04T00:00:00Z')
+      docs << solr_doc('other-model', '2026-03-01T12:00:00Z', model: 'Collection')
+      described_class.add(docs)
+    end
+
+    after { described_class.wipe! }
+
+    let(:range) { { from: Time.utc(2026, 3, 1), to: Time.utc(2026, 3, 4) } }
+
+    it "counts each day's matches, including days with none" do
+      expect(described_class.count_by_date('has_model_ssim:Monograph', **range))
+        .to eq(Time.utc(2026, 3, 1) => 12, Time.utc(2026, 3, 2) => 0, Time.utc(2026, 3, 3) => 1)
+    end
+
+    it "counts by longer intervals, cutting the last one short" do
+      expect(described_class.count_by_date('has_model_ssim:Monograph', **range, every: 2.days))
+        .to eq(Time.utc(2026, 3, 1) => 12, Time.utc(2026, 3, 3) => 1)
+      expect(described_class.count_by_date('has_model_ssim:Monograph', **range, every: 1.week))
+        .to eq(Time.utc(2026, 3, 1) => 13)
+    end
+
+    it "starts each day at midnight across a daylight saving change" do
+      Time.use_zone('America/New_York') do
+        days = described_class.count_by_date('*:*', from: Time.zone.local(2026, 3, 7), to: Time.zone.local(2026, 3, 10)).keys
+        expect(days).to eq([7, 8, 9].map { |day| Time.zone.local(2026, 3, day) })
+      end
+    end
+
+    it "steps in UTC when the start has no time zone" do
+      Time.use_zone('America/New_York') do
+        days = described_class.count_by_date('*:*', from: DateTime.new(2026, 3, 7), to: DateTime.new(2026, 3, 10)).keys
+        expect(days).to eq([7, 8, 9].map { |day| Time.utc(2026, 3, day) })
+      end
+    end
+  end
+
   describe "#search_by_id" do
     context "with a document in solr" do
       let(:doc) { instance_double(Hash) }

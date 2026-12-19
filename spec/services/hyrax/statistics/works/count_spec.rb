@@ -46,4 +46,41 @@ RSpec.describe Hyrax::Statistics::Works::Count do
       expect(start_date_and_end_date_given).to include(public: 1, private: 0, registered: 0, total: 1)
     end
   end
+
+  describe ".by_permission with more works than Solr's default of 10 rows", :clean_repo do
+    def solr_work(id, created, read_groups: [], model: Hyrax.config.curation_concerns.first.to_s)
+      { id: id, has_model_ssim: [model], system_create_dtsi: created, read_access_group_ssim: read_groups }
+    end
+
+    before do
+      docs = Array.new(12) { |i| solr_work("public-#{i}", "2026-03-01T12:00:00Z", read_groups: ['public']) }
+      docs += Array.new(11) { |i| solr_work("registered-#{i}", "2026-03-01T12:00:00Z", read_groups: ['registered']) }
+      docs += Array.new(3) { |i| solr_work("private-#{i}", "2026-03-01T12:00:00Z") }
+      docs << solr_work("older-public", "2026-02-01T12:00:00Z", read_groups: ['public'])
+      docs << solr_work("public-collection", "2026-03-01T12:00:00Z", read_groups: ['public'], model: 'Collection')
+      Hyrax::SolrService.add(docs)
+    end
+
+    after { Hyrax::SolrService.wipe! }
+
+    it "counts every work" do
+      expect(described_class.by_permission).to eq(total: 27, public: 13, registered: 11, private: 3)
+    end
+
+    it "counts every work in a date range" do
+      counts = described_class.by_permission(start_date: Time.utc(2026, 3, 1), end_date: Time.utc(2026, 3, 2))
+      expect(counts).to eq(total: 26, public: 12, registered: 11, private: 3)
+    end
+
+    it "counts every work since a start date" do
+      expect(described_class.by_permission(start_date: Time.utc(2026, 3, 1))).to eq(total: 26, public: 12, registered: 11, private: 3)
+    end
+
+    it "makes one Solr request and loads no works" do
+      expect(Hyrax::SolrService).to receive(:query_result).once.and_call_original
+      expect(Hyrax.query_service).not_to receive(:find_many_by_ids)
+
+      described_class.by_permission(start_date: Time.utc(2026, 3, 1))
+    end
+  end
 end

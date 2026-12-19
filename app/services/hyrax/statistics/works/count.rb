@@ -9,15 +9,15 @@ module Hyrax
         # Retrieves the count of works in the system filtered by the start_date and end_date if present
         #
         # @param [Time] start_date Filters the statistics returned by the class to after this date. nil means no filter
-        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means today
-        # @return [Hash] A hash with the total files by permission for the system
+        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means no end date
+        # @return [Hash] A hash with the total works by permission for the system
         # @see #by_permission
         def self.by_permission(start_date: nil, end_date: nil)
           new(start_date, end_date).by_permission
         end
 
         # @param [Time] start_date Filters the statistics returned by the class to after this date. nil means no filter
-        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means today
+        # @param [Time] end_date Filters the statistics returned by the class to before this date. nil means no end date
         def initialize(start_date = nil, end_date = nil)
           @start_date = start_date
           @end_date = end_date
@@ -25,35 +25,35 @@ module Hyrax
 
         # Retrieves the count of works in the system filtered by the start_date and end_date if present
         #
-        # @return [Hash] A hash with the total files by permission for the system
-        # @option [Number] :total Total number of files without regard to permissions
-        # @option [Number] :public Total number of files that have public permissions
-        # @option [Number] :registered Total number of files that have registered (logged in) permissions
-        # @option [Number] :private Total number of files that have private permissions
+        # @return [Hash] A hash with the total works by permission for the system
+        # @option [Number] :total Total number of works without regard to permissions
+        # @option [Number] :public Total number of works that have public permissions
+        # @option [Number] :registered Total number of works that have registered (logged in) permissions
+        # @option [Number] :private Total number of works that have private permissions
         def by_permission
-          return by_date_and_permission if start_date
-
-          works_count = {}
-          works_count[:total] = query_service.count
-          works_count[:public] = query_service.where_public.count
-          works_count[:registered] = query_service.where_registered.count
-          works_count[:private] = works_count[:total] - (works_count[:registered] + works_count[:public])
-          works_count
+          counts = visibility_counts
+          counts.merge(private: counts[:total] - counts[:public] - counts[:registered])
         end
 
         private
 
-        def query_service
-          @query_service ||= Hyrax::Statistics::ValkyrieQueryService.new
+        # @return [Hash] :total, :public and :registered
+        def visibility_counts
+          field = Hydra.config.permissions.read.group
+          facet_queries = ['public', 'registered'].map { |group| "{!key=#{group}}#{field}:#{group}" }
+          result = Hyrax::SolrService.query_result(works_query, rows: 0, facet: true, 'facet.query': facet_queries)
+          { total: result['response']['numFound'], **result['facet_counts']['facet_queries'].symbolize_keys }
         end
 
-        def by_date_and_permission
-          works_count = {}
-          works_count[:total] = query_service.find_by_date_created(start_date, end_date).count
-          works_count[:public] = query_service.find_public_in_date_range(start_date, end_date).count
-          works_count[:registered] = query_service.find_registered_in_date_range(start_date, end_date).count
-          works_count[:private] = works_count[:total] - (works_count[:registered] + works_count[:public])
-          works_count
+        def works_query
+          models = Hyrax::ModelRegistry.work_rdf_representations.join(',')
+          query = Hyrax::SolrQueryService.new.with_field_pairs(field_pairs: { has_model_ssim: models }, type: 'terms').build
+          query += " AND #{query_service.build_date_query(start_date, end_date)}" if start_date.present?
+          query
+        end
+
+        def query_service
+          @query_service ||= Hyrax::Statistics::ValkyrieQueryService.new
         end
       end
     end

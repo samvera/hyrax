@@ -30,7 +30,8 @@ module Hyrax
         end_range = end_datetime.blank? ? '*' : end_datetime.utc.xmlschema
         query = "system_create_dtsi:[#{start_datetime.utc.xmlschema} TO #{end_range}]"
         query += " AND has_model_ssim: (#{models.map { |m| "\"#{m}\"" }.join(' OR ')})" unless models.empty?
-        ids = Hyrax::SolrService.query_result(query, fl: 'id')['response']['docs'].map { |doc| doc['id'] }
+        ids = []
+        Hyrax::SolrService.query_in_batches(query, fl: 'id', sort: 'id asc') { |hit| ids << hit.id }
         Hyrax.query_service.find_many_by_ids(ids: ids)
       end
     end
