@@ -91,4 +91,30 @@ RSpec.describe Hyrax::WorkSearchBuilder do
       end
     end
   end
+
+  describe "#gated_discovery_filters" do
+    subject { builder.gated_discovery_filters }
+
+    let(:doc) { SolrDocument.new(id: '123abc') }
+
+    before do
+      allow(builder).to receive(:gated_discovery_filters).and_call_original
+      allow(SolrDocument).to receive(:find).with('123abc').and_return(doc)
+      allow(Hyrax::SuppressedWorkAccess).to receive(:reviewer?).with(document: doc, user: me).and_return(reviewer)
+    end
+
+    context "when the current user reviews the suppressed work" do
+      let(:reviewer) { true }
+
+      it { is_expected.to be_empty }
+    end
+
+    context "when the current user does not review the work" do
+      let(:reviewer) { false }
+
+      it "keeps the user's read access filter" do
+        expect(subject.flatten).to include("read_access_person_ssim:#{me.user_key}")
+      end
+    end
+  end
 end

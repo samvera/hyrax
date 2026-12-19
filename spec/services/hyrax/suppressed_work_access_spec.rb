@@ -97,4 +97,76 @@ RSpec.describe Hyrax::SuppressedWorkAccess do
       end
     end
   end
+
+  describe '.reviewer?' do
+    subject { described_class.reviewer?(document: document, user: user) }
+
+    let(:user) { FactoryBot.create(:user) }
+    let(:admin_set) { FactoryBot.valkyrie_create(:hyrax_admin_set) }
+    let(:permission_template) { FactoryBot.create(:permission_template, source_id: admin_set.id) }
+    let(:workflow) { Sipity::Workflow.find_by!(name: 'review_access', permission_template: permission_template) }
+    let(:state) { Hyrax::ResourceStatus::INACTIVE }
+    let(:work) { FactoryBot.valkyrie_create(:monograph, admin_set_id: admin_set.id, state: state) }
+    let(:document) { SolrDocument.find(work.id.to_s) }
+    let(:workflow_state) { 'pending_review' }
+    let(:mediated_workflow) do
+      {
+        workflows: [
+          {
+            name: 'review_access',
+            label: 'One-step mediated deposit workflow',
+            actions: [
+              { name: 'deposit', from_states: [], transition_to: 'pending_review' },
+              { name: 'approve', from_states: [{ names: ['pending_review'], roles: ['approving'] }], transition_to: 'deposited' },
+              { name: 'request_review', from_states: [{ names: ['changes_required'], roles: ['depositing'] }], transition_to: 'pending_review' },
+              { name: 'request_changes', from_states: [{ names: ['pending_review'], roles: ['approving'] }], transition_to: 'changes_required' }
+            ]
+          }
+        ]
+      }
+    end
+
+    before do
+      Hyrax::Workflow::WorkflowImporter.generate_from_hash(data: mediated_workflow, permission_template: permission_template)
+      workflow.update!(active: true)
+      Hyrax::Workflow::WorkflowFactory.create(work, {}, FactoryBot.create(:user))
+      Sipity::Entity(work).update!(workflow_state: workflow.workflow_states.find_by!(name: workflow_state))
+    end
+
+    context 'when the user holds a role with an action on the work' do
+      before { Hyrax::Workflow::PermissionGenerator.call(roles: 'approving', workflow: workflow, agents: user) }
+
+      it { is_expected.to be true }
+
+      context 'and the work is not suppressed' do
+        let(:state) { Hyrax::ResourceStatus::ACTIVE }
+
+        it { is_expected.to be false }
+      end
+
+      context 'and the work is in a state where that role has no action' do
+        let(:workflow_state) { 'changes_required' }
+
+        it { is_expected.to be false }
+      end
+    end
+
+    context 'when the user acts on the work only through the depositing role' do
+      let(:workflow_state) { 'changes_required' }
+
+      before { Hyrax::Workflow::PermissionGenerator.call(roles: 'depositing', workflow: workflow, agents: user) }
+
+      it { is_expected.to be false }
+    end
+
+    context 'when the user holds no role in the workflow' do
+      it { is_expected.to be false }
+    end
+
+    context 'when the work has no workflow entity' do
+      before { Sipity::Entity(work).destroy }
+
+      it { is_expected.to be false }
+    end
+  end
 end
