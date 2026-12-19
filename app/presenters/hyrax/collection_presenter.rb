@@ -51,7 +51,7 @@ module Hyrax
     # appended per instance (see {#terms}); they can't be resolved at the class
     # level because a flexible schema is per-resource (keyed by the indexed
     # schema_version) and mutable at runtime.
-    DEFAULT_TERMS = [:total_items, :alternative_title, :size, :resource_type, :creator, :contributor,
+    DEFAULT_TERMS = [:total_items, :alternative_title, :resource_type, :creator, :contributor,
                      :keyword, :license, :publisher, :date_created, :subject, :language, :identifier,
                      :based_near, :related_url].freeze
 

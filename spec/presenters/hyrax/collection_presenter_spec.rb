@@ -23,7 +23,7 @@ RSpec.describe Hyrax::CollectionPresenter do
     subject { described_class.terms }
 
     it 'is the default terms' do
-      is_expected.to eq [:total_items, :alternative_title, :size, :resource_type, :creator,
+      is_expected.to eq [:total_items, :alternative_title, :resource_type, :creator,
                          :contributor, :keyword, :license, :publisher,
                          :date_created, :subject, :language, :identifier,
                          :based_near, :related_url]
@@ -32,7 +32,7 @@ RSpec.describe Hyrax::CollectionPresenter do
 
   describe "#terms" do
     it 'starts with the default terms' do
-      expect(presenter.terms.first(15)).to eq described_class::DEFAULT_TERMS
+      expect(presenter.terms.first(described_class::DEFAULT_TERMS.size)).to eq described_class::DEFAULT_TERMS
     end
 
     it 'appends this collection\'s inline compound terms' do
@@ -340,7 +340,7 @@ RSpec.describe Hyrax::CollectionPresenter do
     describe "#terms_with_values" do
       it 'gives the list of terms that have values' do
         expect(presenter.terms_with_values)
-          .to contain_exactly(:total_items, :size, :resource_type, :keyword,
+          .to contain_exactly(:total_items, :resource_type, :keyword,
                               :date_created, :based_near, :related_url)
       end
     end
