@@ -11,6 +11,10 @@ module Hyrax
   # within +min_age+ may belong to an upload still in progress and is skipped,
   # as is a workflow entity changed within +min_age+.
   #
+  # Only a not-found answer from the query service counts as gone: when a
+  # lookup raises anything else, what refers to the object is kept. If a work
+  # or file set cannot be loaded during the file set scan, the scan is skipped.
+  #
   # @example
   #   Hyrax::OrphanCleanupService.new(delete: true).call
   #   # => { file_set_ids: ['abc'], failed_file_set_ids: [], index_ids: ['def'],
@@ -44,7 +48,15 @@ module Hyrax
     # would make its file sets look orphaned; deleting them could not be undone.
     def orphan_file_sets
       return skip_file_sets_on_wings if wings?
+      find_orphan_file_sets
+    rescue StandardError => e
+      # A work that cannot be loaded leaves its members unknown, so its file
+      # sets would look orphaned.
+      @logger.warn("Skipping the orphaned file set scan: it failed (#{e.class}: #{e.message})")
+      []
+    end
 
+    def find_orphan_file_sets
       cutoff = @min_age.ago
       member_ids = work_member_ids
       valkyrie_classes(Hyrax::ModelRegistry.file_set_classes).flat_map do |model|
@@ -91,6 +103,18 @@ module Hyrax
     def missing_from_repository(ids)
       return [] if ids.empty?
       ids - Hyrax.query_service.find_many_by_ids(ids: ids).map { |resource| resource.id.to_s }
+    rescue StandardError
+      ids.select { |id| missing?(id) }
+    end
+
+    def missing?(id)
+      Hyrax.query_service.find_by(id: id)
+      false
+    rescue Valkyrie::Persistence::ObjectNotFoundError
+      true
+    rescue StandardError => e
+      @logger.warn("Keeping what refers to #{id}: looking it up failed (#{e.class}: #{e.message})")
+      false
     end
 
     def stray_candidates_query

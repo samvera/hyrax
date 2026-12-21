@@ -141,6 +141,47 @@ RSpec.describe Hyrax::OrphanCleanupService, index_adapter: :solr_index do
       end
     end
 
+    context 'with a work that is stored but cannot be loaded' do
+      let(:delete) { true }
+      let(:query_service) { Hyrax.query_service }
+      let(:load_error) { RuntimeError.new('[Monograph.new] identifiers has invalid type') }
+      let!(:live_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', work.id) }
+      let!(:orphan_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', deleted_work.id) }
+
+      before do
+        allow(Hyrax).to receive(:query_service).and_return(query_service)
+        allow(query_service).to receive(:find_all_of_model).and_wrap_original do |original, model:|
+          raise load_error if model == work.class
+          original.call(model: model)
+        end
+        allow(query_service).to receive(:find_many_by_ids).and_wrap_original do |original, ids:|
+          raise load_error if ids.map(&:to_s).include?(work.id.to_s)
+          original.call(ids: ids)
+        end
+        allow(query_service).to receive(:find_by).and_wrap_original do |original, id:|
+          raise load_error if id.to_s == work.id.to_s
+          original.call(id: id)
+        end
+      end
+
+      it 'skips the file set scan rather than treat its files as orphaned', unless: wings do
+        allow(Hyrax.logger).to receive(:warn)
+        expect(Hyrax.logger).to receive(:warn).with(/Skipping the orphaned file set scan: it failed \(RuntimeError/)
+
+        expect(service.call[:file_set_ids]).to be_empty
+        expect(query_service.find_many_by_ids(ids: [orphan_file_set.id, *work.member_ids]).count).to eq 3
+      end
+
+      it "keeps the work's index document and workflow entity, and still removes the orphans" do
+        result = service.call
+
+        expect(result[:index_ids]).to contain_exactly(deleted_work.id.to_s)
+        expect(result[:entity_global_ids]).to contain_exactly(orphan_entity.proxy_for_global_id)
+        expect(indexed?(work.id)).to be true
+        expect(live_entity.reload).to be_present
+      end
+    end
+
     it 'deletes nothing in a dry run' do
       service.call
 
