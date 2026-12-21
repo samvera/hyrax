@@ -73,4 +73,24 @@ RSpec.describe Hyrax::WorkflowPresenter do
       it { is_expected.to eq [] }
     end
   end
+
+  describe "looking up the Sipity::Entity" do
+    it "happens once per presenter" do
+      allow(entity).to receive_messages(workflow_state_name: 'complete', comments: [])
+      allow(Sipity).to receive(:Entity).with(solr_document).and_return(entity)
+
+      presenter.badge
+      presenter.comments
+
+      expect(Sipity).to have_received(:Entity).once
+    end
+
+    it "happens once when there is no entity" do
+      allow(Sipity).to receive(:Entity).with(solr_document).and_raise(Sipity::ConversionError.new(solr_document))
+
+      expect(presenter.badge).to be_nil
+      expect(presenter.comments).to eq []
+      expect(Sipity).to have_received(:Entity).once
+    end
+  end
 end
