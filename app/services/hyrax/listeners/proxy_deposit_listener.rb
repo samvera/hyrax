@@ -14,7 +14,7 @@ module Hyrax
       # @param [Dry::Events::Event] _event
       # @return [void]
       def on_object_deposited(_event)
-        Deprecation.warn(
+        Hyrax.deprecator.warn(
           "The ProxyDepositListener was deprecated, effective immediately, in \
           response to a difficult-to-diagnose race condition bug. This listener \
           is now a no-op. To retain functionality ensure that \

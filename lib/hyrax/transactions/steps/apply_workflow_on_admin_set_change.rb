@@ -32,7 +32,7 @@ module Hyrax
         def call(object)
           return Success(object) unless object.respond_to?(:previous_admin_set_id)
 
-          entity = Sipity::Entity.find_by(proxy_for_global_id: Hyrax::GlobalID(object).to_s)
+          entity = Sipity::Entity.for_global_id(Hyrax::GlobalID(object), resource: object)
           return Success(object) if entity.nil?
 
           new_workflow = active_workflow_for(object.admin_set_id)

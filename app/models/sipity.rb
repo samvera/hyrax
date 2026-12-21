@@ -64,7 +64,7 @@ module Sipity
                input
              when URI::GID, GlobalID
                Hyrax.logger.debug { "Entity() got a GID, searching by proxy" }
-               Entity.find_by(proxy_for_global_id: input.to_s)
+               Entity.for_global_id(input)
              when SolrDocument
                Hyrax.logger.debug { "Entity() got a SolrDocument, retrying on #{input.to_model}" }
                Entity(input.to_model)
@@ -75,8 +75,8 @@ module Sipity
                Hyrax.logger.debug { "Entity() got a Comment, retrying on #{input.entity}" }
                Entity(input.entity)
              when Valkyrie::Resource
-               Hyrax.logger.debug { "Entity() got a Resource, retrying on #{Hyrax::GlobalID(input)}" }
-               Entity(Hyrax::GlobalID(input))
+               Hyrax.logger.debug { "Entity() got a Resource, looking it up by its GlobalID" }
+               Entity.for_global_id(Hyrax::GlobalID(input), resource: input)
              else
                Hyrax.logger.debug { "Entity() got something else, testing #to_global_id" }
                Entity(input.to_global_id) if input.respond_to?(:to_global_id)
