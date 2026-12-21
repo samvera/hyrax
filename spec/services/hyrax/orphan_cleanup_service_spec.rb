@@ -22,6 +22,13 @@ RSpec.describe Hyrax::OrphanCleanupService, index_adapter: :solr_index do
     Hyrax::SolrService.count("id:#{id}").positive?
   end
 
+  def create_entity(model_name, id, updated_at: 2.days.ago)
+    workflow_state = FactoryBot.create(:workflow_state)
+    Sipity::Entity.create!(proxy_for_global_id: "gid://#{GlobalID.app}/#{model_name}/#{id}",
+                           workflow: workflow_state.workflow, workflow_state: workflow_state,
+                           updated_at: updated_at)
+  end
+
   describe '#call' do
     context 'with a query service that reads through Wings', if: wings, valkyrie_adapter: :freyja_adapter do
       let(:delete) { true }
@@ -83,6 +90,96 @@ RSpec.describe Hyrax::OrphanCleanupService, index_adapter: :solr_index do
       stub_const("#{described_class}::BATCH_SIZE", 1)
 
       expect(service.call[:index_ids]).to contain_exactly(deleted_work.id.to_s)
+    end
+
+    context 'with workflow entities' do
+      let!(:live_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', work.id) }
+      let!(:orphan_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', deleted_work.id) }
+      let!(:legacy_orphan_entity) { create_entity('GenericWork', 'deleted-legacy-id') }
+
+      it 'reports entities whose object is no longer in the repository' do
+        expect(service.call[:entity_global_ids])
+          .to contain_exactly(orphan_entity.proxy_for_global_id, legacy_orphan_entity.proxy_for_global_id)
+      end
+
+      it 'reports them across several batches' do
+        stub_const("#{described_class}::BATCH_SIZE", 1)
+
+        expect(service.call[:entity_global_ids])
+          .to contain_exactly(orphan_entity.proxy_for_global_id, legacy_orphan_entity.proxy_for_global_id)
+      end
+
+      it 'skips entities changed too recently to rule out a deposit in progress' do
+        recent = create_entity('Hyrax::ValkyrieGlobalIdProxy', 'recent-id', updated_at: Time.current)
+
+        expect(described_class.new.call[:entity_global_ids]).not_to include(recent.proxy_for_global_id)
+      end
+
+      it 'skips an entity whose GlobalID cannot be parsed' do
+        unparseable = create_entity('Hyrax::ValkyrieGlobalIdProxy', 'x')
+        unparseable.update!(proxy_for_global_id: 'not a global id', updated_at: 2.days.ago)
+
+        expect(service.call[:entity_global_ids]).not_to include('not a global id')
+      end
+
+      it 'destroys nothing in a dry run' do
+        expect { service.call }.not_to change(Sipity::Entity, :count)
+      end
+
+      context 'when deleting' do
+        let(:delete) { true }
+
+        it 'destroys the orphaned entities and their comments, and leaves the rest' do
+          Sipity::Comment.create!(entity: orphan_entity, agent: Sipity::Agent(FactoryBot.create(:user)), comment: 'gone')
+
+          service.call
+
+          expect(Sipity::Entity.where(id: [orphan_entity.id, legacy_orphan_entity.id])).to be_empty
+          expect(Sipity::Comment.where(entity_id: orphan_entity.id)).to be_empty
+          expect(live_entity.reload).to be_present
+        end
+      end
+    end
+
+    context 'with a work that is stored but cannot be loaded' do
+      let(:delete) { true }
+      let(:query_service) { Hyrax.query_service }
+      let(:load_error) { RuntimeError.new('[Monograph.new] identifiers has invalid type') }
+      let!(:live_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', work.id) }
+      let!(:orphan_entity) { create_entity('Hyrax::ValkyrieGlobalIdProxy', deleted_work.id) }
+
+      before do
+        allow(Hyrax).to receive(:query_service).and_return(query_service)
+        allow(query_service).to receive(:find_all_of_model).and_wrap_original do |original, model:|
+          raise load_error if model == work.class
+          original.call(model: model)
+        end
+        allow(query_service).to receive(:find_many_by_ids).and_wrap_original do |original, ids:|
+          raise load_error if ids.map(&:to_s).include?(work.id.to_s)
+          original.call(ids: ids)
+        end
+        allow(query_service).to receive(:find_by).and_wrap_original do |original, id:|
+          raise load_error if id.to_s == work.id.to_s
+          original.call(id: id)
+        end
+      end
+
+      it 'skips the file set scan rather than treat its files as orphaned', unless: wings do
+        allow(Hyrax.logger).to receive(:warn)
+        expect(Hyrax.logger).to receive(:warn).with(/Skipping the orphaned file set scan: it failed \(RuntimeError/)
+
+        expect(service.call[:file_set_ids]).to be_empty
+        expect(query_service.find_many_by_ids(ids: [orphan_file_set.id, *work.member_ids]).count).to eq 3
+      end
+
+      it "keeps the work's index document and workflow entity, and still removes the orphans" do
+        result = service.call
+
+        expect(result[:index_ids]).to contain_exactly(deleted_work.id.to_s)
+        expect(result[:entity_global_ids]).to contain_exactly(orphan_entity.proxy_for_global_id)
+        expect(indexed?(work.id)).to be true
+        expect(live_entity.reload).to be_present
+      end
     end
 
     it 'deletes nothing in a dry run' do
