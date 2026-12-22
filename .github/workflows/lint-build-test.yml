@@ -86,7 +86,8 @@ jobs:
           cache-to: type=gha, mode=max
           context: .
           target: hyrax-engine-dev
-          push: true  # ${{ github.event_name != 'pull_request' }}
+          # Fork PRs get a read-only GITHUB_TOKEN, so they can't push to ghcr.io.
+          push: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
           tags: ${{ steps.image-meta.outputs.tags }}
           labels: ${{ steps.image-meta.outputs.labels }}
           outputs: type=docker,dest=${{runner.temp}}/hyrax-dev-${{ github.sha }}.tar
