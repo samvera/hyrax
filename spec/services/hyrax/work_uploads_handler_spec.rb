@@ -48,6 +48,33 @@ RSpec.describe Hyrax::WorkUploadsHandler, valkyrie_adapter: :test_adapter do
                                     have_attributes(title: ['image.jp2'], depositor: an_instance_of(String), visibility: 'open'))
       end
 
+      context 'with uploads read back from the database, as a deposit passes them' do
+        let(:uploads) { FactoryBot.create_list(:uploaded_file, 3).map { |upload| Hyrax::UploadedFile.find(upload.id) } }
+
+        it 'names the file sets after the uploaded files before ingest' do
+          service.attach
+          expect(service.work)
+            .to have_file_set_members(have_attributes(title: ['image.jp2'], label: 'image.jp2'),
+                                      have_attributes(title: ['image.jp2'], label: 'image.jp2'),
+                                      have_attributes(title: ['image.jp2'], label: 'image.jp2'))
+        end
+      end
+
+      context 'with uploads in storage that has no original file name, such as fog' do
+        let(:remote_file_without_original_filename) { Struct.new(:path).new('uploads/image.jp2') }
+
+        before do
+          uploads.each do |upload|
+            allow(upload.uploader).to receive(:file).and_return(remote_file_without_original_filename)
+          end
+        end
+
+        it 'still creates the file sets' do
+          service.attach
+          expect(service.work).to have_file_set_members(be_persisted, be_persisted, be_persisted)
+        end
+      end
+
       it 'propagates work permissions to file_sets' do
         service.attach
         expect(service.work)
