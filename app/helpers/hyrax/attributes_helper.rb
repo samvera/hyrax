@@ -5,7 +5,9 @@ module Hyrax
     def view_options_for(presenter)
       model_name = presenter.model.model_name.klass.to_s
       if presenter.respond_to?(:flexible?) && presenter.flexible?
-        Hyrax::Schema.m3_schema_loader.view_definitions_for(schema: model_name, version: presenter.solr_document.schema_version, contexts: presenter.solr_document.contexts)
+        definitions = Hyrax::Schema.m3_schema_loader.view_definitions_for(schema: model_name, version: presenter.solr_document.schema_version,
+                                                                          contexts: presenter.solr_document.contexts)
+        definitions.reject { |_field, options| collection_page_only?(options) }
       else
         view_options_without_flexibility(presenter, model_name)
       end
@@ -158,6 +160,14 @@ module Hyrax
 
       current = resource.class.new(schema_version: current_version, contexts: resource.contexts)
       [own, current.singleton_class.schema]
+    end
+
+    private
+
+    # `collection_page` is for collection pages, so on its own it does not put
+    # a field on a work page.
+    def collection_page_only?(view_options)
+      view_options.without(*Hyrax::M3SchemaLoader.view_keys_ignored_for_show_page, :collection_page).empty?
     end
   end
 end

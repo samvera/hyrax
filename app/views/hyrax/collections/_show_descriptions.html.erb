@@ -1,8 +1,9 @@
+<% dynamic = local_assigns[:dynamic] ? { dynamic: true } : {} %>
 <dl class="hyc-collection-metadata">
-  <% @presenter.terms_with_values.each do |field_name| %>
+  <% collection_terms_with_values(@presenter, **dynamic).each do |field_name| %>
     <div id=<%= "hyc-collection-metadata-#{field_name}" %>>
-      <dt><%= collection_metadata_label(@presenter, field_name) %></dt>
-      <dd><%= collection_metadata_value(@presenter, field_name) %></dd>
+      <dt><%= collection_metadata_label(@presenter, field_name, **dynamic) %></dt>
+      <dd><%= collection_metadata_value(@presenter, field_name, **dynamic) %></dd>
     </div>
   <% end %>
 </dl>

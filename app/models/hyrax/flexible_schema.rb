@@ -26,6 +26,15 @@ class Hyrax::FlexibleSchema < ApplicationRecord
     Hyrax::Current.flexible_schema ||= order("created_at asc").last
   end
 
+  # @return [Hash, nil] the profile saved as the given version, falling back to
+  #   the current profile; memoized per request in Hyrax::Current
+  def self.profile_for(version)
+    return current_version if version.blank? || version.to_s == current_schema_id.to_s
+
+    Hyrax::Current.flexible_schema_profiles ||= {}
+    Hyrax::Current.flexible_schema_profiles[version.to_s] ||= find_by(id: version)&.profile || current_version
+  end
+
   def self.create_default_schema
     m3_profile_path = Hyrax::Schema.m3_schema_loader.config_paths&.first
     raise ArgumentError, "No M3 profile found, check the Hyrax.config.schema_loader_config_search_paths" unless m3_profile_path
