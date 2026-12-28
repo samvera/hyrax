@@ -13,7 +13,7 @@ rails_requirement = ENV['RAILS_GEM_VERSION'] || '8.1'
 gem 'blacklight', '~> 7.43'
 gem 'bootsnap', '>= 1.1.0', require: false
 gem 'bootstrap', '~> 4.0'
-gem 'bulkrax', '~> 10.0.2'
+gem 'bulkrax', '~> 10.0.3'
 gem 'clamby', '~> 1.6', require: ENV['HYRAX_CLAMAV'] == 'true'
 gem 'coffee-rails', '~> 4.2'
 gem 'dalli'
