@@ -204,6 +204,19 @@ RSpec.describe Hyrax::Admin::AdminSetsController, :clean_repo do
         end
       end
 
+      context 'when no workflow file defines the default workflow' do
+        before { allow(Hyrax.config).to receive(:default_active_workflow_name).and_return('missing_workflow') }
+
+        it 'shows the new form with the error and saves no admin set' do
+          expect do
+            post :create, params: { admin_set: { title: 'Test title', description: 'test description' } }
+          end.not_to change { Hyrax.query_service.count_all_of_model(model: Hyrax.config.admin_set_class) }
+
+          expect(response).to render_template 'new'
+          expect(flash[:error]).to match(/missing_workflow/)
+        end
+      end
+
       context "when it fails" do
         before do
           allow(Hyrax::AdminSetCreateService)

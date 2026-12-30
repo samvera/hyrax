@@ -156,6 +156,7 @@ module Hyrax
     end
 
     def valkyrie_create_detail
+      Hyrax::Workflow::WorkflowDefinitions.ensure_defined!(name: Hyrax.config.default_active_workflow_name)
       @admin_set = transactions['change_set.create_admin_set']
                    .with_step_args(
                      'change_set.set_user_as_creator' => { user: current_user },

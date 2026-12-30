@@ -298,6 +298,8 @@ RSpec.configure do |config|
 
   config.include Devise::Test::ControllerHelpers, type: :controller
   config.include EngineRoutes, type: :controller
+  # Rails 8 draws routes lazily, and Devise registers the mappings sign_in needs only when they are drawn.
+  config.before(:each, type: :controller) { Rails.application.try(:reload_routes_unless_loaded) }
   config.include Warden::Test::Helpers, type: :request
   config.include Warden::Test::Helpers, type: :feature
 
