@@ -70,6 +70,7 @@ module Hyrax
       #
       # @return [Void]
       def remove_access!(permission_template_access)
+        @removed_access = permission_template_access
         construct_attributes_from_template_access!(permission_template_access)
         update_access(remove_agent: true)
       end
@@ -121,32 +122,52 @@ module Hyrax
         update_access(remove_agent: false)
       end
 
-      # Grant appropriate workflow roles based on access specified
+      # Grant or revoke the workflow roles of the participants in the attributes,
+      # leaving every other agent's workflow roles as they are
       def update_workflow_responsibilities(remove_agent: false)
         return unless available_workflows
-        roles = roles_for_agent
+        roles = remove_agent ? roles_for_agent - roles_from_other_grants : roles_for_agent
         return if roles.none?
-        agents = remove_agent ? manager_agents - agents_from_attributes : manager_agents + agents_from_attributes
+        agents = agents_from_attributes
         available_workflows.each do |workflow|
-          roles.each do |role|
-            workflow.update_responsibilities(role: role, agents: agents)
+          if remove_agent
+            revoke_workflow_responsibilities(workflow: workflow, roles: roles, agents: agents)
+          else
+            Hyrax::Workflow::PermissionGenerator.call(roles: roles, workflow: workflow, agents: agents)
           end
         end
       end
 
+      def revoke_workflow_responsibilities(workflow:, roles:, agents:)
+        Sipity::WorkflowResponsibility.joins(:workflow_role)
+                                      .where(sipity_workflow_roles: { workflow_id: workflow.id, role_id: roles.map(&:id) }, agent: agents)
+                                      .destroy_all
+      end
+
       def roles_for_agent
-        roles = []
-        grants_as_collection.each do |grant|
-          case grant[:access]
-          when Hyrax::PermissionTemplateAccess::DEPOSIT
-            roles << Sipity::Role.find_by(name: Hyrax::RoleRegistry::DEPOSITING)
-          when Hyrax::PermissionTemplateAccess::MANAGE
-            roles += Sipity::Role.where(name: Hyrax::RoleRegistry.new.role_names)
-            # TODO: Figure out what to do here
-            # when Hyrax::PermissionTemplateAccess::VIEW
-          end
+        roles_for_access(grants_as_collection.map { |grant| grant[:access] })
+      end
+
+      def roles_from_other_grants
+        remaining_access = grants_as_collection.flat_map do |grant|
+          model.access_grants.where(agent_type: grant[:agent_type], agent_id: grant[:agent_id])
+               .where.not(id: @removed_access&.id).pluck(:access)
         end
-        roles.uniq
+        roles_for_access(remaining_access)
+      end
+
+      def roles_for_access(accesses)
+        accesses.flat_map do |access|
+          case access
+          when Hyrax::PermissionTemplateAccess::DEPOSIT
+            Sipity::Role.where(name: Hyrax::RoleRegistry::DEPOSITING).to_a
+          when Hyrax::PermissionTemplateAccess::MANAGE
+            Sipity::Role.where(name: Hyrax::RoleRegistry.new.role_names).to_a
+          else
+            # TODO: Figure out what to do with Hyrax::PermissionTemplateAccess::VIEW
+            []
+          end
+        end.uniq
       end
 
       # @return [Array<Sipity::Agent>] a list sipity agents extracted from attrs
