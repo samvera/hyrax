@@ -591,6 +591,7 @@ pt-BR:
         zotero: Zotero
       currently_shared:
         currently_sharing: Atualmente compartilhado com
+        none: Nenhum
         table_title_access: Nível de acesso
         table_title_user: Usuário/Grupo
       file_manager:

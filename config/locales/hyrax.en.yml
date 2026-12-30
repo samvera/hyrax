@@ -617,6 +617,7 @@ en:
         zotero: Zotero
       currently_shared:
         currently_sharing: Currently Shared With
+        none: None
         table_title_access: Access Level
         table_title_user: User/Group
         table_title_action: Action

@@ -591,6 +591,7 @@ zh:
         zotero: Zotero只
       currently_shared:
         currently_sharing: 目前与之共享
+        none: 无
         table_title_access: 访问权限
         table_title_user: 用户/组
         table_title_action: 操作

@@ -19,7 +19,12 @@
         Depositor (<span id="file_owner" data-depositor="<%= permission_service.depositor %>"><%= link_to_profile permission_service.depositor %></span>)
       <% end %>
     </td>
-    <td><%= Hyrax.config.owner_permission_levels.keys[0] %></td>
+    <% if f.object.persisted? %>
+      <% depositor_access = permission_service.depositor_access(permissions: f.object.permissions) %>
+      <td><%= Hyrax.config.owner_permission_levels.key(depositor_access) || Hyrax.config.permission_levels.key(depositor_access) || depositor_access&.humanize || t('.none') %></td>
+    <% else %>
+      <td><%= Hyrax.config.owner_permission_levels.keys[0] %></td>
+    <% end %>
     <td></td>
   </tr>
   <%= f.fields_for :permissions do |permission_fields| %>
